@@ -36,7 +36,6 @@ IMPORTANT
 - High-grade production AI search ke liye future /api/image-search backend hook retained hai.
 
 PIXARO ADMIN
-- Admin ID / User: Pixaro
-- Password: 123
+Admin login: Firebase admin email aur password (code ya file mein password nahi likhna).
 - Admin popup: top-left RAJ GROUP logo ko approx. 5 seconds hold karein.
 - Static/public website me ye credentials client-side visible hain; production security ke liye backend authentication use karein.

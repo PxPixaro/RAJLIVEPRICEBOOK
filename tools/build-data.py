@@ -2,6 +2,7 @@
 """Build compact browser data from data/price-book.xlsx using only stdlib."""
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import sys
@@ -82,7 +83,7 @@ def load_rows(path: Path) -> tuple[list[str], list[list[Any]]]:
                     elif cell_type == "b" and value_node is not None:
                         value = value_node.text == "1"
                     elif value_node is not None and value_node.text is not None:
-                        value = value_node.text if cell_type in {"str", "e"} else number_value(value_node.text)
+                        value = "" if cell_type == "e" else value_node.text if cell_type == "str" else number_value(value_node.text)
                     else:
                         value = ""
                     values[index] = value
@@ -129,10 +130,15 @@ def main() -> int:
     dictionaries, compact_rows = compact(headers, rows)
     payload = (
         "/* V32 compact dictionary data generated from data/price-book.xlsx. */\n"
+        f"window.PRICEBOOK_SOURCE_SHA256={json.dumps(hashlib.sha256(SOURCE.read_bytes()).hexdigest())};"
         f"window.PRICEBOOK_DATA_FORMAT={json.dumps('DICT_V1')};"
         f"window.PRICEBOOK_COLUMNS={json.dumps(headers, ensure_ascii=False, separators=(',', ':'))};"
         f"window.PRICEBOOK_DICTIONARIES={json.dumps(dictionaries, ensure_ascii=False, separators=(',', ':'))};"
         f"window.PRICEBOOK_ROWS={json.dumps(compact_rows, ensure_ascii=False, separators=(',', ':'))};\n"
+        # Excel keeps LIST DATE as a day number; hand the app real dates, like the Excel reader does.
+        "(function(){var i=window.PRICEBOOK_COLUMNS.indexOf('LIST DATE');if(i<0)return;"
+        "window.PRICEBOOK_DICTIONARIES[i]=window.PRICEBOOK_DICTIONARIES[i].map(function(v){"
+        "return typeof v==='number'?new Date(1899,11,30+Math.floor(v)):v})})();\n"
     )
     TARGET.write_text(payload, encoding="utf-8")
     print(f"Generated {TARGET}: {len(rows):,} rows, {len(headers)} columns")

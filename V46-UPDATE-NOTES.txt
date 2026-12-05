@@ -15,8 +15,7 @@ RAJ LIVE PRICE BOOK — V46 DASHBOARD / LOGIN / COMPACT ORDER GRID
 4. Login is now an entry gate; Customer Login is removed from filter tools.
    CUSTOMER USERNAME = registered mobile number
    CUSTOMER PASSWORD = Customer Master password
-   ADMIN USERNAME = Pixaro
-   ADMIN PASSWORD = 123
+Admin login: Firebase admin email aur password (code ya file mein password nahi likhna).
 
 5. Customer Master Excel support:
    Add a sheet named CUSTOMER MASTER to the Price Excel workbook.

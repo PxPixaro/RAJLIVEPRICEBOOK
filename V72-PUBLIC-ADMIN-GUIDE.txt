@@ -11,8 +11,7 @@ PUBLIC CUSTOMER FLOW
 PIXARO ADMIN
 - Hold top-left Raj Group logo for 5 seconds.
 - Admin login popup opens.
-- User: Pixaro
-- Password: 123
+Admin login: Firebase admin email aur password (code ya file mein password nahi likhna).
 - Successful login enables body admin mode:
   Data Options, admin Offer Upload/Delete, admin profile and rights.
 - After login, website Edit Mode opens automatically so text/title/note editing remains available.

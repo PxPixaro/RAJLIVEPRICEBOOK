@@ -60,8 +60,7 @@ Meaning:
 - ROLE: normal users ke liye customer rakhein. Pixaro built-in admin alag hai.
 
 PIXARO ADMIN (current static setup):
-User: Pixaro
-Password: 123
+Admin login: Firebase admin email aur password (code ya file mein password nahi likhna).
 Production/Hostinger backend par password zaroor change/harden karein.
 
 

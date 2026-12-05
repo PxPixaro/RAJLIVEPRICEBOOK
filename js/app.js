@@ -1437,7 +1437,7 @@ function renderCatalogCard(group){
     ? 'Catalog link ready hai. Pricelist button current filtered grid ke products ka PDF banayega.'
     : 'Catalog link pending hai — js/catalog-links.js me is group ka Google Drive link add karein. Pricelist ready hai.';
 }
-function buildCatalogMenu(){renderCatalogCard($('#groupFilter')?$('#groupFilter').value:'')}
+function buildCatalogMenu(){const picked=typeof v103MultiValues==='function'?v103MultiValues('groupFilter'):[];renderCatalogCard(picked.length===1?picked[0]:($('#groupFilter')?$('#groupFilter').value:''))}
 function openSelectedCatalog(){
   if(!currentCatalogGroup){toast('Please select a group first');return}
   if(!currentCatalogUrl){
@@ -2930,9 +2930,11 @@ function formatExcelDate(v){
   return s;
 }
 function listDateForRows(rows){
-  const values=rows.map(r=>getField(r,'LIST DATE','LISTDATE')).filter(v=>!isEmpty(v));
-  if(!values.length)return '—';
-  return formatExcelDate(values[values.length-1]);
+  for(let i=rows.length-1;i>=0;i--){
+    const value=getField(rows[i],'LIST DATE','LISTDATE');
+    if(!isEmpty(value))return formatExcelDate(value);
+  }
+  return '—';
 }
 function selectedListDate(){ return listDateForRows(filtered); }
 
@@ -3049,7 +3051,7 @@ function v137NetGridHeader(title){
     return `<th style="padding:7px 8px;border:1px solid #fff;background:#0e337e;color:#fff;text-align:${align};font-size:11px;font-weight:900;white-space:nowrap">${label}</th>`;
   }).join('');
   return `<tr class="v137-net-section-title"><td colspan="${visibleColumns.length+2}" style="padding:8px 10px;background:#fff0b8;color:#5a3b00;border:1px solid #e3b73e;font-weight:900;font-size:14px">${escapeHtml(title)}</td></tr>`+
-    `<tr class="v137-net-column-header"><th style="padding:7px 6px;border:1px solid #fff;background:#0e337e;color:#fff;text-align:center;font-size:11px">#</th>${cells}<th style="padding:7px 6px;border:1px solid #fff;background:#0e337e;color:#fff;text-align:center;font-size:11px;white-space:nowrap">IMAGE / ORDER</th></tr>`;
+    `<tr class="v137-net-column-header"><th style="padding:7px 6px;border:1px solid #fff;background:#0e337e;color:#fff;text-align:center;font-size:11px">#</th>${cells}<th style="padding:7px 6px;border:1px solid #fff;background:#0e337e;color:#fff;text-align:center;font-size:11px;white-space:nowrap">IMAGE</th></tr>`;
 }
 function miniGroupedBody(rows, startIndex=0, contextRows=rows){
   const fields=viewByFields(contextRows);
@@ -3132,7 +3134,7 @@ function render(){
     const cls=(key==='CODE'||key==='PRODUCT NAME')?'head-left':'head-right';
     const label=key==='CLUTCH DIA'?'CLUTCH<br>DIA':escapeHtml(c);
     return `<th class="${cls}" data-col="${escapeHtml(key)}">${label}</th>`;
-  }).join('')+'<th class="image-col">IMAGE / ORDER</th></tr>';
+  }).join('')+'<th class="image-col">IMAGE</th></tr>';
 
   if(printingAll){
     tbody.innerHTML=makeBody(currentSortedFiltered(),0,filtered);
@@ -3438,7 +3440,7 @@ async function refreshHostedPriceWorkbook(){
   window.addEventListener('raj-auth-ready',v65StartAfterAuth,{once:true});
   if(window.RAJ_AUTH_READY)v65StartAfterAuth();
 
-  const V71_BUNDLED_PRICEBOOK_SHA256='a006cc26b103625a2845b1cbc3f9823def7b59a8e828a0bb30e1697eb633d665';
+  const V71_BUNDLED_PRICEBOOK_SHA256=window.PRICEBOOK_SOURCE_SHA256||'a006cc26b103625a2845b1cbc3f9823def7b59a8e828a0bb30e1697eb633d665';
   async function v71Sha256Hex(buf){
     try{const dig=await crypto.subtle.digest('SHA-256',buf);return [...new Uint8Array(dig)].map(b=>b.toString(16).padStart(2,'0')).join('')}catch(e){return ''}
   }
@@ -3461,7 +3463,7 @@ async function refreshHostedPriceWorkbook(){
     const controller=typeof AbortController==='function'?new AbortController():null;
     const timer=setTimeout(()=>controller?.abort(),10000);
     try{
-      const r=await fetch('data/price-book.xlsx?ts='+Date.now(),{cache:'no-store',signal:controller?.signal});if(!r.ok)return;
+      const r=await fetch('data/price-book.xlsx',{cache:'no-cache',signal:controller?.signal});if(!r.ok)return;
       const buf=await r.arrayBuffer(),hash=await v71Sha256Hex(buf);
       if(hash&&hash===V71_BUNDLED_PRICEBOOK_SHA256)return;
       // V114: any newer hosted workbook is fully applied behind the Preparing screen.

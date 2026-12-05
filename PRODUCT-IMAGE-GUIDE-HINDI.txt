@@ -1,0 +1,18 @@
+PRODUCT IMAGE KAHA RAKHNI HAI
+
+Folder:     assets/Products Images/<GROUP NAME CAPITAL ME>/
+File name:  bilkul wahi jo Excel ke IMAGES column me likha hai
+
+Example:
+  Excel: GROUP = CI,        IMAGES = CI1001.webp  ->  assets/Products Images/CI/CI1001.webp
+  Excel: GROUP = Blue Bird, IMAGES = BB200.webp   ->  assets/Products Images/BLUE BIRD/BB200.webp
+
+Dhyan rakhein:
+1. Folder ka naam GROUP jaisa, saare letters CAPITAL.
+2. File name ke capital/small letters Excel se same hone chahiye (GitHub fark karta hai).
+3. IMAGES column khali hai to photo nahi dikhegi.
+4. Best size: webp format, lagbhag 1200 px chaudi, 200 KB se kam.
+5. GitHub website se ek baar me 100 files hi upload hoti hain. Zyada files ke liye GitHub Desktop use karein.
+
+Catalogue PDF ke andar nayi photos ke liye catalog pack (assets/catalog-packs-v121) alag se banta hai;
+jin brands ka pack pehle se hai ya jinki file upar wale folder me hai, unki photo use hoti hai.

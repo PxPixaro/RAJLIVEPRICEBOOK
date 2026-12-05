@@ -1,6 +1,6 @@
 ADMIN RIGHTS CONTROL - उपयोग
 
-Admin login: Pixaro / 123 (बाद में production backend में password बदलें).
+Admin login: Firebase admin email aur password (code ya file mein password nahi likhna).
 
 CUSTOMER MASTER में recommended columns:
 CUSTOMER NAME | MOBILE NUMBER | PASSWORD | CUSTOMER ID | ACCESS GROUP | ROLE

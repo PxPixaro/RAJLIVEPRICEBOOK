@@ -116,17 +116,9 @@ function updateSpecialNote(){
   n.hidden=!text;n.textContent=text;q('#newLaunchBtn')?.classList.toggle('active',V45.special==='new');
 };
 
-// V83: show the actual mini product photo in the Image / Order column.
-// Optimized thumbnail is tried first; when no image exists a compact Coming Soon tile is shown.
+// V200: photos are filled in by js/v200.js after the row is on screen.
 function v83ThumbMarkup(row,idx){
-  let candidates=[];
-  try{if(typeof productThumbnailCandidates==='function')candidates=productThumbnailCandidates(row)}catch(e){}
-  const encoded=encodeURIComponent(JSON.stringify(candidates||[]));
-  const first=(candidates&&candidates[0])||'';
-  return '<button class="view-image-btn product-thumb-btn'+(first?'':' thumb-missing')+'" type="button" data-row-index="'+idx+'" data-thumb-candidates="'+encoded+'" title="View product image">'+
-    (first?'<img class="product-thumb" src="'+escAttr(first)+'" alt="" loading="lazy" decoding="async">':'')+
-    '<span class="thumb-coming-soon" '+(first?'hidden':'')+'>Coming<br>Soon…</span>'+
-    '<span class="thumb-magnifier" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5" stroke="currentColor" stroke-width="2"/><path d="M15.5 15.5L21 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span></button>';
+  return '<button class="view-image-btn v200-thumb" type="button" data-thumb-ready="1" data-row-index="'+idx+'" title="View product image" aria-label="View product image"><span class="v200-noimg" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="1.7"/><circle cx="9" cy="10" r="1.6" fill="currentColor"/><path d="M4 17l5-4 3.5 2.5L16 12l4 4" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg></span></button>';
 }
 function v115MobileDetailLabel(column){
   const key=keyOf(column);
@@ -173,20 +165,10 @@ function v115MobileDetailsMarkup(row){
     '<div class="v115-mobile-detail-grid">'+detailRows+'</div></div>';
 }
 gridProductRow=function(row,serial){
-  const idx=rowSourceIndex(row); const qtyId='v45qty-'+idx;
+  const idx=rowSourceIndex(row); 
   return '<tr class="v115-product-row"><td class="index-col">'+serial+'</td>'+visibleColumns.map(column=>{const key=keyOf(column),value=typeof displayFieldValue==='function'?displayFieldValue(row,column):field(row,column),part=key==='CODE',price=key==='RATE'||key==='MRP',left=part||key==='PRODUCT NAME',cls=[part?'part-code':'',price?'price-value':'',left?'cell-left':'cell-right'].filter(Boolean).join(' ');return '<td class="'+cls+'" data-col="'+escAttr(key)+'">'+escapeHtml(value)+'</td>'}).join('')+
-  '<td class="image-col"><div class="v46-image-order-line"><div class="v45-product-actions"><button class="v45-qbtn" data-act="minus" data-row-index="'+idx+'" type="button">−</button><input id="'+qtyId+'" class="v45-qty" type="number" min="1" step="1" value="1" inputmode="numeric"><button class="v45-qbtn" data-act="plus" data-row-index="'+idx+'" type="button">+</button><button class="v45-add" data-row-index="'+idx+'" type="button"><span class="v115-desktop-add">ADD</span><span class="v115-mobile-add">ADD TO CART</span></button></div>'+v83ThumbMarkup(row,idx)+v115MobileDetailsMarkup(row)+'<input class="v108-mobile-remark" data-row-index="'+idx+'" placeholder="Product remark"></div></td></tr>';
+  '<td class="image-col"><div class="v46-image-order-line">'+v83ThumbMarkup(row,idx)+v115MobileDetailsMarkup(row)+'</div></td></tr>';
 };
-
-// Cycle image candidates without re-rendering the row.
-document.addEventListener('error',function(e){
-  const img=e.target;if(!(img instanceof HTMLImageElement)||!img.classList.contains('product-thumb'))return;
-  const btn=img.closest('.product-thumb-btn');if(!btn)return;
-  let list=[];try{list=JSON.parse(decodeURIComponent(btn.dataset.thumbCandidates||''))||[]}catch(_e){}
-  const current=Number(btn.dataset.thumbPos||0)+1;
-  if(current<list.length){btn.dataset.thumbPos=String(current);img.src=list[current];return}
-  img.remove();btn.classList.add('thumb-missing');const coming=btn.querySelector('.thumb-coming-soon');if(coming)coming.hidden=false;
-},true);
 
 function loadCart(){try{V45.cart=JSON.parse(localStorage.getItem('rajCartV45')||'[]');if(!Array.isArray(V45.cart))V45.cart=[]}catch(e){V45.cart=[]}updateCartBadge()}
 function saveCart(){localStorage.setItem('rajCartV45',JSON.stringify(V45.cart));updateCartBadge()}
@@ -541,7 +523,7 @@ function openUserProfile(){
   q('#v55ProfileLogout')?.addEventListener('click',logoutV46);
 }
 
-function loginGateHtml(){return '<div id="v46LoginGate" class="v46-login-gate" aria-hidden="true"><div class="v46-login-card v72-admin-login-card"><button id="v72AdminLoginClose" class="v72-admin-login-close" type="button" aria-label="Close">×</button><img src="assets/company-logo/raj-group-logo-optimized.webp" alt="Raj Group"><div class="v46-login-kicker">RAJ AGENCIES</div><h2>Pixaro Admin Login</h2><p>Administrator access only.</p><label><span>ADMIN USER</span><input id="v46LoginUser" autocomplete="username" placeholder="Pixaro"></label><label><span>PASSWORD</span><input id="v46LoginPassword" type="password" autocomplete="current-password" placeholder="Password"></label><button id="v46LoginGo" type="button">ADMIN LOGIN</button><div id="v46LoginMsg" class="v46-login-msg">Hold the Raj Group logo for 5 seconds to open this admin login.</div></div></div>'}
+function loginGateHtml(){return '<div id="v46LoginGate" class="v46-login-gate" aria-hidden="true"><div class="v46-login-card v72-admin-login-card"><button id="v72AdminLoginClose" class="v72-admin-login-close" type="button" aria-label="Close">×</button><img src="assets/company-logo/raj-group-logo-optimized.webp" alt="Raj Group"><div class="v46-login-kicker">RAJ AGENCIES</div><h2>Pixaro Admin Login</h2><p>Administrator access only.</p><label><span>ADMIN EMAIL</span><input id="v46LoginUser" type="email" autocomplete="username" placeholder="Admin email"></label><label><span>PASSWORD</span><input id="v46LoginPassword" type="password" autocomplete="current-password" placeholder="Password"></label><button id="v46LoginGo" type="button">ADMIN LOGIN</button><div id="v46LoginMsg" class="v46-login-msg">Hold the Raj Group logo for 5 seconds to open this admin login.</div></div></div>'}
 function v72ShowAdminLogin(){
   if(V45.customer?.role==='admin'){notify('Pixaro admin is already logged in.');return}
   const gate=q('#v46LoginGate');if(!gate)return;
@@ -556,113 +538,7 @@ function v72CloseAdminLogin(){
 }
 window.RAJ_OPEN_ADMIN_LOGIN=v72ShowAdminLogin;
 
-function v144LoaderPartsHtml(){
-  // V148: brand-logo loader. All registered brand logos are available in
-  // assets/loader-images; a rotating subset is shown each load for speed.
-  const all=[
-    ['assets/loader-images/aayub.png','AAYUB'],
-    ['assets/loader-images/allied.png','Allied'],
-    ['assets/loader-images/amp.png','AMP'],
-    ['assets/loader-images/anabond.png','ANABOND'],
-    ['assets/loader-images/aparstic.png','APARSTIC'],
-    ['assets/loader-images/appollo.png','APPOLLO'],
-    ['assets/loader-images/ashwamegh.png','ASHWAMEGH'],
-    ['assets/loader-images/ask.png','ASK'],
-    ['assets/loader-images/atop.png','ATOP'],
-    ['assets/loader-images/bluebird.png','BLUEBIRD'],
-    ['assets/loader-images/bosch.png','BOSCH'],
-    ['assets/loader-images/bravo.png','BRAVO'],
-    ['assets/loader-images/bulldog.png','Bulldog'],
-    ['assets/loader-images/champion.png','CHAMPION'],
-    ['assets/loader-images/chander.png','CHANDER'],
-    ['assets/loader-images/chener.png','CHENER'],
-    ['assets/loader-images/ci.png','CI'],
-    ['assets/loader-images/crc.png','CRC'],
-    ['assets/loader-images/dc.png','DC'],
-    ['assets/loader-images/delux.png','DELUX'],
-    ['assets/loader-images/elofic.png','ELOFIC'],
-    ['assets/loader-images/emmbross.png','Emmbross'],
-    ['assets/loader-images/fenner.png','FENNER'],
-    ['assets/loader-images/gates.png','GATES'],
-    ['assets/loader-images/gautam-bt.png','GAUTAM BT'],
-    ['assets/loader-images/gautam.png','GAUTAM'],
-    ['assets/loader-images/gcl.png','GCL'],
-    ['assets/loader-images/gcpa.png','GCPA'],
-    ['assets/loader-images/geekay.png','GEEKAY'],
-    ['assets/loader-images/gf.png','GF'],
-    ['assets/loader-images/gmt.png','GMT'],
-    ['assets/loader-images/haldex.png','haldex'],
-    ['assets/loader-images/hfl.png','HFL'],
-    ['assets/loader-images/holdon.png','HOLDON'],
-    ['assets/loader-images/iflex.png','IFLEX'],
-    ['assets/loader-images/jfl.png','JFL'],
-    ['assets/loader-images/jhaveri.png','JHAVERI'],
-    ['assets/loader-images/kbx.png','KBX'],
-    ['assets/loader-images/kd.png','KD'],
-    ['assets/loader-images/klipwel.png','KLIPWEL'],
-    ['assets/loader-images/lapox.png','LAPOX'],
-    ['assets/loader-images/lasco.png','LASCO'],
-    ['assets/loader-images/lgs.png','LGS'],
-    ['assets/loader-images/loctite.png','LOCTITE'],
-    ['assets/loader-images/luman.png','LUMAN'],
-    ['assets/loader-images/magma.png','MAGMA'],
-    ['assets/loader-images/mann.png','MANN'],
-    ['assets/loader-images/meko.png','MEKO'],
-    ['assets/loader-images/mk-gold.png','MK GOLD'],
-    ['assets/loader-images/moeroe.png','MOEROE'],
-    ['assets/loader-images/neolight.png','Neolight'],
-    ['assets/loader-images/ngk.png','NGK'],
-    ['assets/loader-images/novex.png','NOVEX'],
-    ['assets/loader-images/oeplus.png','OEPLUS'],
-    ['assets/loader-images/olma.png','OLMA'],
-    ['assets/loader-images/osram.png','OSRAM'],
-    ['assets/loader-images/pionner.png','Pionner'],
-    ['assets/loader-images/piperoll.png','PIPEROLL'],
-    ['assets/loader-images/platiuam.png','PLATIUAM'],
-    ['assets/loader-images/polygrip.png','POLYGRIP'],
-    ['assets/loader-images/pooja.png','POOJA'],
-    ['assets/loader-images/prima.png','PRIMA'],
-    ['assets/loader-images/qh.png','QH'],
-    ['assets/loader-images/raicam.png','RAICAM'],
-    ['assets/loader-images/rajnish.png','RAJNISH'],
-    ['assets/loader-images/ravi-jack.png','RAVI JACK'],
-    ['assets/loader-images/rds.png','RDS'],
-    ['assets/loader-images/remsons.png','REMSONS'],
-    ['assets/loader-images/reox.png','REOX'],
-    ['assets/loader-images/rivit.png','RIVIT'],
-    ['assets/loader-images/rkd.png','RKD'],
-    ['assets/loader-images/rm.png','RM'],
-    ['assets/loader-images/rose.png','ROSE'],
-    ['assets/loader-images/sf.png','SF'],
-    ['assets/loader-images/shanco.png','SHANCO'],
-    ['assets/loader-images/sorl.png','SORL'],
-    ['assets/loader-images/spicer.png','SPICER'],
-    ['assets/loader-images/st.png','ST'],
-    ['assets/loader-images/star-gold.png','STAR GOLD'],
-    ['assets/loader-images/stl.png','STL'],
-    ['assets/loader-images/superlac.png','SUPERLAC'],
-    ['assets/loader-images/svl.png','SVL'],
-    ['assets/loader-images/uval.png','UVAL'],
-    ['assets/loader-images/valeo.png','VALEO'],
-    ['assets/loader-images/veethree.png','VEETHREE'],
-    ['assets/loader-images/vigex.png','VIGEX'],
-    ['assets/loader-images/wix.png','WIX']
-  ].map(x=>({path:x[0],brand:x[1]}));
-  const maxVisible=Math.min(42,all.length);
-  const startAt=all.length?Math.floor(Date.now()/60000)%all.length:0;
-  const picked=[];
-  for(let j=0;j<maxVisible;j++) picked.push(all[(startAt+j*7)%all.length]);
-  const esc=v=>String(v).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  return picked.map((item,i)=>{
-    const top=(2+((i*23)%90))+'%';
-    const dur=(14+((i*19)%70)/10).toFixed(1)+'s';
-    const delay=(-(1+((i*31)%240)/10)).toFixed(1)+'s';
-    const size=(112+((i*13)%70))+'px';
-    const opacity=(0.52+((i*5)%24)/100).toFixed(2);
-    const src=item.path+'?v=148-brand-loader';
-    return '<img class="v132-part" src="'+esc(src)+'" alt="" aria-hidden="true" data-group="'+esc(item.brand)+'" loading="eager" decoding="async" onerror="this.remove()" style="--top:'+top+';--dur:'+dur+';--delay:'+delay+';--size:'+size+';padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;object-fit:contain;opacity:'+opacity+';filter:drop-shadow(0 9px 14px rgba(0,18,44,.25))">';
-  }).join('');
-}
+
 function initAuthGate(){
   document.body.insertAdjacentHTML('beforeend',loginGateHtml());
   const actions=q('.header-actions');
@@ -677,8 +553,7 @@ function initAuthGate(){
 
   // V74 customer-facing preparation splash.
   if(!q('#v74BootSplash')){
-    const v144Parts=v144LoaderPartsHtml();
-    document.body.insertAdjacentHTML('beforeend','<div id="v74BootSplash" class="v74-boot-splash open" aria-busy="true"><div class="v132-parts-layer" aria-hidden="true">'+v144Parts+'</div><div class="v74-boot-card"><img src="assets/company-logo/raj-group-logo-optimized.webp" alt="Raj Group"><div class="v46-login-kicker">RAJ AGENCIES</div><h2>Preparing RAJ Live Price Book</h2><p>Latest products and prices are getting ready for you.</p><div id="v132BootStatus" class="v132-boot-status">Loading product data…</div><div class="v74-progress-track"><span></span></div><small>Please wait — opening automatically</small></div></div>');
+    document.body.insertAdjacentHTML('beforeend','<div id="v74BootSplash" class="v74-boot-splash open" aria-busy="true"><div class="v200-names top"><div><b>BOSCH</b><b>TVS</b><b>GATES</b><b>MANN</b><b>WIX</b><b>FENNER</b><b>SPICER</b><b>KBX</b><b>VALEO</b><b>MONROE</b><b>LASCO</b><b>ELOFIC</b><b>BOSCH</b><b>TVS</b><b>GATES</b><b>MANN</b><b>WIX</b><b>FENNER</b><b>SPICER</b><b>KBX</b><b>VALEO</b><b>MONROE</b><b>LASCO</b><b>ELOFIC</b></div></div><div class="v200-names bottom"><div><b>NGK</b><b>OSRAM</b><b>LOCTITE</b><b>HALDEX</b><b>SORL</b><b>LUMAN</b><b>AAYUB</b><b>ROSE</b><b>BULLDOG</b><b>RAICAM</b><b>WAGNER</b><b>PIONEER</b><b>NGK</b><b>OSRAM</b><b>LOCTITE</b><b>HALDEX</b><b>SORL</b><b>LUMAN</b><b>AAYUB</b><b>ROSE</b><b>BULLDOG</b><b>RAICAM</b><b>WAGNER</b><b>PIONEER</b></div></div><div class="v74-boot-card"><div class="v200-logo"><i></i><img src="assets/company-logo/raj-group-logo-optimized.webp" alt="Raj Group"></div><div class="v46-login-kicker">RAJ AGENCIES</div><h2>Live Price Book</h2><p>Two Wheeler · Car · LCV · HCV · Tractor · Earthmover · Agriculture · Industrial</p><div id="v132BootStatus" class="v132-boot-status">Loading product data…</div><div class="v74-progress-track"><span></span></div></div><div class="v200-road" aria-hidden="true"><div class="v200-convoy"><img src="assets/vehicles/bike.webp" alt="" class="v-bike"><img src="assets/vehicles/auto.webp" alt="" class="v-auto"><img src="assets/vehicles/car.webp" alt="" class="v-car"><img src="assets/vehicles/tataace.webp" alt="" class="v-tataace"><img src="assets/vehicles/truck.webp" alt="" class="v-truck"><img src="assets/vehicles/tractor.webp" alt="" class="v-tractor"><img src="assets/vehicles/jcb.webp" alt="" class="v-jcb"><img src="assets/vehicles/agriculture.webp" alt="" class="v-agriculture"><img src="assets/vehicles/industrial.webp" alt="" class="v-industrial"><img src="assets/vehicles/bike.webp" alt="" class="v-bike"><img src="assets/vehicles/auto.webp" alt="" class="v-auto"><img src="assets/vehicles/car.webp" alt="" class="v-car"><img src="assets/vehicles/tataace.webp" alt="" class="v-tataace"><img src="assets/vehicles/truck.webp" alt="" class="v-truck"><img src="assets/vehicles/tractor.webp" alt="" class="v-tractor"><img src="assets/vehicles/jcb.webp" alt="" class="v-jcb"><img src="assets/vehicles/agriculture.webp" alt="" class="v-agriculture"><img src="assets/vehicles/industrial.webp" alt="" class="v-industrial"></div></div></div>');
   }
 
   const splash=q('#v74BootSplash');
@@ -730,7 +605,7 @@ function initAuthGate(){
   };
 
   const bootStatus=q('#v132BootStatus');
-  const v132StatusMessages=['Loading product data…','Checking latest live prices…','Preparing filters & product images…','Almost ready…'];
+  const v132StatusMessages=['Loading product data…','Checking latest live prices…','Preparing search & product images…','Almost ready…'];
   let v132StatusIndex=0;
   const v132StatusTimer=setInterval(()=>{if(opened){clearInterval(v132StatusTimer);return}v132StatusIndex=(v132StatusIndex+1)%v132StatusMessages.length;if(bootStatus)bootStatus.textContent=v132StatusMessages[v132StatusIndex]},1450);
 
@@ -751,12 +626,32 @@ function initAuthGate(){
   openPublicDashboard();
   setTimeout(openPublicDashboard,9100);
 }
+// Admin password is checked by Firebase Authentication. No password is stored in this code.
+async function verifyAdmin(email,password){
+  const cfg=window.RAJ_V45_CONFIG||{};
+  const response=await fetch('https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key='+encodeURIComponent(cfg.FIREBASE_API_KEY||''),{
+    method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({email,password,returnSecureToken:true})
+  });
+  if(!response.ok)return false;
+  const data=await response.json();
+  const allowed=(cfg.ADMIN_EMAILS||[]).map(x=>String(x).toLowerCase());
+  return !!data.idToken&&allowed.includes(String(data.email||'').toLowerCase());
+}
+let adminLoginBusy=false;
 async function doGateLogin(){
-  const rawUser=clean(q('#v46LoginUser')?.value),password=q('#v46LoginPassword')?.value||'',msg=q('#v46LoginMsg');
-  if(rawUser.toUpperCase()!=='PIXARO'||String(password)!=='123'){
-    if(msg)msg.textContent='Invalid admin ID or password.';
+  const email=clean(q('#v46LoginUser')?.value).toLowerCase(),password=q('#v46LoginPassword')?.value||'',msg=q('#v46LoginMsg'),button=q('#v46LoginGo');
+  if(adminLoginBusy)return;
+  if(!email||!password){if(msg)msg.textContent='Enter admin email and password.';return}
+  adminLoginBusy=true;if(button)button.disabled=true;if(msg)msg.textContent='Checking…';
+  let ok=false,offline=false;
+  try{ok=await verifyAdmin(email,password)}catch(e){offline=true}
+  adminLoginBusy=false;if(button)button.disabled=false;
+  if(!ok){
+    if(msg)msg.textContent=offline?'Internet connection is needed for admin login.':'Invalid admin email or password.';
     return;
   }
+  if(msg)msg.textContent='';
   const c={name:'PIXARO',mobile:'ADMIN',customerId:'ADMIN',role:'admin',accessGroup:'admin'};
   setCustomer(c);
   v72CloseAdminLogin();

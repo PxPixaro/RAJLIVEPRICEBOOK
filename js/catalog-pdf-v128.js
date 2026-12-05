@@ -365,15 +365,11 @@
     // Same filename can intentionally be reused for many products; cache once per group+image filename.
     const cacheKey=v116Key(group)+'|'+v116Key(explicit);
     if(V116_IMAGE_CACHE.has(cacheKey))return V116_IMAGE_CACHE.get(cacheKey);
-    const candidates=v143ExplicitImageCandidates(row);
-    if(!candidates.length){V116_IMAGE_CACHE.set(cacheKey,null);return null}
-    for(const path of candidates){
-      const img=await v116LoadOneImage(path,2200);
-      if(!img)continue;
-      const jpeg=v116ImageToJpeg(img);
-      if(jpeg){const result={...jpeg,path};V116_IMAGE_CACHE.set(cacheKey,result);return result}
-    }
-    V116_IMAGE_CACHE.set(cacheKey,null);return null;
+    // V200: same photo mapping as the screen (includes the packed brand photos).
+    const img=explicit&&window.RAJ_V200?await window.RAJ_V200.forCatalogue(row,v116LoadOneImage):null;
+    const jpeg=img?v116ImageToJpeg(img):null;
+    const result=jpeg?{...jpeg,path:img.src}:null;
+    V116_IMAGE_CACHE.set(cacheKey,result);return result;
   }
   async function v116CollectItems(rows,group){
     // V143: the Excel IMAGES column is authoritative. Do not auto-map blank rows by CODE.
@@ -498,7 +494,7 @@
     const rowBandH=fields.length?(fields.length>1?20:11):0;
     const cardW=(W-margin*2-gapX*2)/3;
     const cardH=(contentBottom-contentTop-gapY*3-rowBandH*4)/4;
-    const blue=v116Rgb(8,78,153),deep=v116Rgb(8,51,112),orange=v116Rgb(245,166,20),pale=v116Rgb(245,249,253),line=v116Rgb(192,210,229),muted=v116Rgb(94,113,136);
+    const blue=v116Rgb(11,74,168),deep=v116Rgb(6,36,90),orange=v116Rgb(242,140,0),gold=v116Rgb(255,194,14),pale=v116Rgb(245,249,253),line=v116Rgb(184,205,232),muted=v116Rgb(94,113,136);
     const objects=[];const add=o=>{objects.push(o);return objects.length};
     const catalog=add(''),pagesObj=add(''),f1=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'),f2=add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>');
 
@@ -603,14 +599,18 @@
     let v133PreviousSectionPath=[];
     pages.forEach((pagePlan,pageIndex)=>{
       const pageItems=pagePlan.items,cmd=[],pageAnnots=[];
-      v116Rect(cmd,H,margin,14,W-margin*2,headerH-15,pale,blue,1.2);
-      v116Rect(cmd,H,margin,14,6,headerH-15,orange,null,0);
-      v116Rect(cmd,H,margin+14,24,75,42,'1 1 1',line,.8);
-      if(rajObj)cmd.push(`q 64 0 0 34 ${margin+19} ${H-61} cm /RajLogo Do Q`);
-      v116Text(cmd,H,'RAJ GROUP CATALOGUE',margin+102,30,17,'F2',deep);
-      v116Text(cmd,H,'RAJ AGENCIES  |  PROFESSIONAL PRODUCT CATALOGUE',margin+102,52,6.6,'F1',orange);
-      v116Rect(cmd,H,brandBoxX,22,78,42,'1 1 1',orange,.8);
-      if(brandObj)cmd.push(`q 66 0 0 30 ${brandBoxX+6} ${H-58} cm /BrandLogo Do Q`);
+      v116Rect(cmd,H,0,0,W,headerH-5,deep,null,0);
+      v116Rect(cmd,H,0,headerH-5,W,3.5,gold,null,0);
+      v116Rect(cmd,H,0,headerH-1.5,W,2,orange,null,0);
+      v116Rect(cmd,H,margin,9,84,49,'1 1 1',gold,1.4);
+      if(rajObj)cmd.push(`q 72 0 0 39 ${margin+6} ${H-53} cm /RajLogo Do Q`);
+      v116Rect(cmd,H,W-margin-88,9,88,49,'1 1 1',gold,1.4);
+      if(brandObj)cmd.push(`q 76 0 0 35 ${W-margin-82} ${H-51} cm /BrandLogo Do Q`);
+      const title='RAJ GROUP CATALOGUE',sub=v116PdfText(group).toUpperCase()+' PRODUCT RANGE';
+      v116Text(cmd,H,title,W/2-title.length*6.1,14,18,'F2','1 1 1');
+      v116Text(cmd,H,sub,W/2-sub.length*2.55,37,8,'F2',gold);
+      const motto="RAJ AGENCIES  |  LET'S GROW TOGETHER";
+      v116Text(cmd,H,motto,W/2-motto.length*1.68,51,5.6,'F1',v116Rgb(190,218,255));
 
       // V143: no catalogue index, so product page starts directly without BACK TO INDEX controls.
 
@@ -634,27 +634,29 @@
         if(changedAt>=0){
           const rx=margin,rw=W-margin*2;
           if(changedAt===0){
-            // Main VIEW BY: larger yellow title, shown once for the whole block.
+            // Main VIEW BY: royal blue title, shown once for the whole block.
             const first=rowPath[0];
-            v116Rect(cmd,H,rx,rowTop,rw,10.5,v116Rgb(255,243,189),v116Rgb(122,155,196),.60);
-            v116Rect(cmd,H,rx,rowTop,4.5,10.5,orange,null,0);
-            const l1=(v125ShortViewLabel(v117ViewByLabel(first.field))+' - '+v116PdfText(first.value));
-            const s1=v118FitOneLineFont(l1,rw-13,7.2,4.1);
-            v116Text(cmd,H,l1,rx+8,rowTop+2.0,s1,'F2',v116Rgb(90,59,0));
+            v116Rect(cmd,H,rx,rowTop,rw,10.5,blue,null,0);
+            v116Rect(cmd,H,rx,rowTop,4.5,10.5,gold,null,0);
+            const l1=(v125ShortViewLabel(v117ViewByLabel(first.field))+' - '+v116PdfText(first.value)).toUpperCase();
+            const s1=v118FitOneLineFont(l1,rw-16,7.0,4.1);
+            v116Text(cmd,H,l1,rx+10,rowTop+2.0,s1,'F2','1 1 1');
             bandUsedH=10.5;
             if(rowPath.length>1){
               const rest=rowPath.slice(1).map(entry=>v125ShortViewLabel(v117ViewByLabel(entry.field))+' - '+v116PdfText(entry.value)).join('  |  ');
-              v116Rect(cmd,H,rx,rowTop+10.5,rw,9.0,v116Rgb(220,238,255),v116Rgb(122,155,196),.50);
-              const s2=v118FitOneLineFont(rest,rw-9,5.7,3.0);
-              v116Text(cmd,H,rest,rx+5,rowTop+12.4,s2,'F2',deep);
+              v116Rect(cmd,H,rx,rowTop+10.5,rw,9.0,v116Rgb(255,240,190),null,0);
+              v116Rect(cmd,H,rx,rowTop+10.5,4.5,9.0,orange,null,0);
+              const s2=v118FitOneLineFont(rest,rw-16,5.7,3.0);
+              v116Text(cmd,H,rest,rx+10,rowTop+12.2,s2,'F2',deep);
               bandUsedH=19.5;
             }
           }else{
             // Only the changed child path is printed. Parent Segment/Category is not repeated.
             const rest=rowPath.slice(changedAt).map(entry=>v125ShortViewLabel(v117ViewByLabel(entry.field))+' - '+v116PdfText(entry.value)).join('  |  ');
-            v116Rect(cmd,H,rx,rowTop,rw,9.5,v116Rgb(220,238,255),v116Rgb(122,155,196),.50);
-            const s2=v118FitOneLineFont(rest,rw-9,5.8,3.0);
-            v116Text(cmd,H,rest,rx+5,rowTop+2.0,s2,'F2',deep);
+            v116Rect(cmd,H,rx,rowTop,rw,9.5,v116Rgb(255,240,190),null,0);
+            v116Rect(cmd,H,rx,rowTop,4.5,9.5,orange,null,0);
+            const s2=v118FitOneLineFont(rest,rw-16,5.8,3.0);
+            v116Text(cmd,H,rest,rx+10,rowTop+1.9,s2,'F2',deep);
             bandUsedH=9.5;
           }
           v133PreviousSectionPath=rowPath.map(x=>({...x}));
@@ -665,21 +667,16 @@
           const localIndex=rowIndex*3+col,x=margin+col*(cardW+gapX),top=rowTop+(fields.length?Math.max(10,bandUsedH):0);
           const data=item.row,code=v116Clean(getField(data,'CODE','PART NUMBER','PART NO'))||'—';
           const name=v120CleanProductName(getField(data,'PRODUCT NAME','DESCRIPTION'))||code;
-          const details=v116ProductDetails(data,columns);
-          v116Rect(cmd,H,x,top,cardW,cardH,'1 1 1',line,.85);
-          v116Rect(cmd,H,x,top,cardW,3,orange,null,0);
+          const details=v116ProductDetails(data,columns).slice(0,8);
+          v116Rect(cmd,H,x,top,cardW,cardH,'1 1 1',line,.9);
+          v116Rect(cmd,H,x,top,cardW,2.6,orange,null,0);
 
-          const codeBadgeW=Math.min(54,Math.max(42,cardW*.28)),nameX=x+11+codeBadgeW;
           const netRate=typeof window.RAJ_V134_IS_NET_RATE_ROW==='function'&&window.RAJ_V134_IS_NET_RATE_ROW(item.row);
-          const netTagW=netRate?34:0,nameW=Math.max(34,cardW-codeBadgeW-16-netTagW);
-          const nameLayout=v120NameLayout(name,nameW);
-          const detailRows=Math.max(1,Math.ceil(Math.min(details.length,10)/2)),detailStep=8.0;
-          const detailAreaH=detailRows*detailStep+6;
-          const codeNameH=Math.max(12,nameLayout.height);
+          const stripH=12.5,nameAreaH=19,detailStep=7.9,detailAreaH=4*detailStep+5;
           const imgTop=top+5;
-          const imgH=Math.max(48,Math.min(88,cardH-5-3-codeNameH-detailAreaH-8));
-          const imgX=x+5,imgW=cardW-10;
-          v116Rect(cmd,H,imgX,imgTop,imgW,imgH,'1 1 1',v116Rgb(224,233,243),.50);
+          const imgH=Math.max(44,cardH-5-stripH-nameAreaH-detailAreaH-4);
+          const imgX=x+4,imgW=cardW-8;
+          v116Rect(cmd,H,imgX,imgTop,imgW,imgH,'1 1 1',v116Rgb(222,232,246),.50);
           if(item.image&&item._v116Dim){
             const dim=item._v116Dim,fit=v116FitImage(imgW-4,imgH-4,dim.width,dim.height);
             const drawX=imgX+(imgW-fit.w)/2,drawTop=imgTop+(imgH-fit.h)/2,drawY=H-drawTop-fit.h;
@@ -704,15 +701,27 @@
             cmd.push('Q');
           }
 
-          const codeTop=imgTop+imgH+3;
-          v116Rect(cmd,H,x+5,codeTop,codeBadgeW,12,blue,null,0);
-          const codeFont=code.length>10?4.7:code.length>7?5.3:5.9;
-          v116Text(cmd,H,code,x+8,codeTop+3,codeFont,'F2','1 1 1');
-          v116TextLines(cmd,H,nameLayout.lines,nameX,codeTop,nameLayout.size,'F2',deep,nameLayout.gap);
-          if(netRate)v116Text(cmd,H,'NET RATE',x+cardW-36,codeTop+3.3,4.0,'F2','0.82 0.02 0.02');
+          const codeTop=imgTop+imgH+2;
+          v116Rect(cmd,H,x+.5,codeTop,cardW-1,stripH,deep,null,0);
+          v116Rect(cmd,H,x+.5,codeTop,3.5,stripH,gold,null,0);
+          const codeFont=v118FitOneLineFont(code,cardW-(netRate?56:20),7.2,4.6);
+          v116Text(cmd,H,code,x+9,codeTop+(stripH-codeFont)/2,codeFont,'F2','1 1 1');
+          if(netRate){
+            v116Rect(cmd,H,x+cardW-43,codeTop+2,39,8.5,gold,null,0);
+            v116Text(cmd,H,'NET RATE',x+cardW-39,codeTop+4,4.8,'F2','0.72 0.02 0.02');
+          }
+          let nameLayout=null,nameLines=[];
+          for(const size of [6,5.6,5.2,4.8,4.4,4,3.6,3.2]){
+            nameLines=v120WrapAll(name,cardW-12,size);nameLayout={size,gap:size*1.18};
+            if(nameLines.length*nameLayout.gap<=nameAreaH-1)break;
+          }
+          nameLines=nameLines.slice(0,Math.floor(nameAreaH/nameLayout.gap));
+          const nameTop=codeTop+stripH+(nameAreaH-nameLines.length*nameLayout.gap)/2+.6;
+          v116TextLines(cmd,H,nameLines,x+6,nameTop,nameLayout.size,'F2',deep,nameLayout.gap);
 
-          const infoTop=codeTop+Math.max(12,nameLayout.height)+2;
-          v116Line(cmd,H,x+5,infoTop,x+cardW-5,infoTop,line,.55);
+          const infoTop=codeTop+stripH+nameAreaH;
+          v116Line(cmd,H,x+5,infoTop,x+cardW-5,infoTop,gold,.9);
+          for(let r=0;r<4;r+=2)v116Rect(cmd,H,x+3,infoTop+2.4+r*detailStep,cardW-6,detailStep,v116Rgb(241,246,253),null,0);
           const detailTop=infoTop+3.5,detailGap=5,detailW=(cardW-10-detailGap)/2;
           const maxRows=Math.max(1,Math.floor((top+cardH-5-detailTop)/detailStep));
           const maxItems=Math.min(details.length,maxRows*2);
@@ -726,16 +735,16 @@
         });
       }
 
-      const footerTop=H-footerH+7;
-      v116Line(cmd,H,margin,footerTop,W/2-34,footerTop,blue,2.2);
-      v116Line(cmd,H,W/2+34,footerTop,W-margin,footerTop,orange,2.2);
-      v116Rect(cmd,H,W/2-30,footerTop-7,60,17,deep,orange,.8);
-      v116Text(cmd,H,'PAGE '+(pageIndex+indexPageCount+1),W/2-17,footerTop-3,7.2,'F2','1 1 1');
-
-      const backX=margin;
-      v116Text(cmd,H,'RAJ GROUP  •  '+group,backX,footerTop+10,5.3,'F1',muted);
-      const right='PRODUCTS '+items.length;
-      v116Text(cmd,H,right,W-margin-52,footerTop+10,5.3,'F1',muted);
+      const footerTop=H-footerH+4;
+      v116Rect(cmd,H,0,footerTop,W,H-footerTop,deep,null,0);
+      v116Rect(cmd,H,0,footerTop,W,2.5,gold,null,0);
+      v116Rect(cmd,H,W/2-33,footerTop+7,66,15,gold,null,0);
+      const pageLabel='PAGE '+(pageIndex+indexPageCount+1);
+      v116Text(cmd,H,pageLabel,W/2-pageLabel.length*2.3,footerTop+10.8,7.4,'F2',deep);
+      v116Text(cmd,H,'RAJ GROUP  |  '+v116PdfText(group),margin,footerTop+8,6,'F2','1 1 1');
+      v116Text(cmd,H,'PRODUCTS '+items.length,margin,footerTop+18,5.3,'F1',v116Rgb(190,218,255));
+      v116Text(cmd,H,'www.rajagencies.info',W-margin-76,footerTop+8,6.4,'F2',gold);
+      v116Text(cmd,H,'WhatsApp +91 70465 33330',W-margin-76,footerTop+18,5.6,'F1','1 1 1');
 
       const content=v116Latin1(cmd.join('\n')),contentObj=add({bin:content,head:`<< /Length ${content.length} >>`});
       let xObjects='';if(rajObj)xObjects+=` /RajLogo ${rajObj} 0 R`;if(brandObj)xObjects+=` /BrandLogo ${brandObj} 0 R`;if(wmObj)xObjects+=` /Watermark ${wmObj} 0 R`;
@@ -761,7 +770,7 @@
   function v124HashRows(rows,fields,group){
     let h=2166136261>>>0;
     const add=value=>{const str=v116Clean(value);for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0}};
-    add('V143');add(group);add(rows.length);fields.forEach(add);
+    add('V300');add(group);add(rows.length);fields.forEach(add);
     const info=v121PackInfo(group);if(info){add(info.file);add(info.bytes);add(info.count)}
     for(const row of rows){
       add(getField(row,'CODE','PART NUMBER','PART NO'));add(getField(row,'PRODUCT NAME','DESCRIPTION'));
@@ -770,8 +779,8 @@
     }
     return h.toString(16).padStart(8,'0');
   }
-  function v124CatalogueState(group){
-    const rawRows=v116GroupRows(group);if(!rawRows.length)return null;
+  function v124CatalogueState(group,only){
+    const rawRows=only&&only.length?only:v116GroupRows(group);if(!rawRows.length)return null;
     const detected=v117ViewByFields(rawRows),viewFields=v133EffectiveViewFields(group,rawRows,detected);
     let rows=[...rawRows];
     try{if(typeof sortRowsByFields==='function')rows=sortRowsByFields(rawRows,viewFields);else rows=v117SortRowsByViewBy(rawRows).rows}catch(_e){rows=v117SortRowsByViewBy(rawRows).rows}
@@ -779,13 +788,13 @@
     return {group,rows,viewFields,key};
   }
   function v124CacheRequest(key){
-    try{return new Request(new URL('?raj-catalog-cache-v143='+encodeURIComponent(key),location.href).href,{method:'GET'})}catch(_e){return null}
+    try{return new Request(new URL('?raj-catalog-cache-v300='+encodeURIComponent(key),location.href).href,{method:'GET'})}catch(_e){return null}
   }
   async function v124PersistentGet(key){
     if(!('caches' in window))return null;
     try{
       const req=v124CacheRequest(key);if(!req)return null;
-      const cache=await caches.open('raj-catalog-pdf-v143');const hit=await cache.match(req);
+      const cache=await caches.open('raj-catalog-pdf-v300');const hit=await cache.match(req);
       if(!hit)return null;const blob=await hit.blob();return blob&&blob.size?blob:null;
     }catch(_e){return null}
   }
@@ -793,12 +802,12 @@
     if(!('caches' in window)||!blob?.size)return;
     try{
       const req=v124CacheRequest(key);if(!req)return;
-      const cache=await caches.open('raj-catalog-pdf-v143');
+      const cache=await caches.open('raj-catalog-pdf-v300');
       await cache.put(req,new Response(blob,{headers:{'Content-Type':'application/pdf','X-RAJ-Catalog-Version':'143'}}));
     }catch(_e){}
   }
-  async function v124PrepareCatalogue(group){
-    const state=v124CatalogueState(group);if(!state)throw new Error(group+' group me product data nahi mila.');
+  async function v124PrepareCatalogue(group,only){
+    const state=v124CatalogueState(group,only);if(!state)throw new Error(group+' group me product data nahi mila.');
     const mem=V121_PDF_CACHE.get(state.key);if(mem)return {...state,blob:mem,pagePlan:v117BuildPagePlan(state.rows.map(row=>({row,image:null})),state.viewFields)};
     if(V124_BUILD_PROMISE_CACHE.has(state.key))return V124_BUILD_PROMISE_CACHE.get(state.key);
     const promise=(async()=>{
@@ -825,7 +834,7 @@
       if(typeof requestIdleCallback==='function')requestIdleCallback(run,{timeout:900});else run();
     },Math.max(0,delay));
   }
-  window.RAJ_V124_WARM_CATALOGUE=v124ScheduleWarm;
+  window.RAJ_V124_WARM_CATALOGUE=v124ScheduleWarm;window.RAJ_V300_CATALOGUE=v124PrepareCatalogue;
 
   async function v116DownloadCatalogue(){
     const group=v116SelectedGroup();
