@@ -6,7 +6,7 @@
 const MODELS=[{group:/^QH$/i,name:/ball.{0,25}(joint|jt)/i,file:'assets/3d/ball-joint.glb?v=1'},
   {group:/^FENNER$/i,name:/power[\s-]*flex/i,file:'assets/3d/fenner-powerflex.glb?v=1'},
   {group:/^CHAMPION$/i,name:/ignition\s*coil\s(?!.*cable)/i,file:'assets/3d/champion-ignition-coil.glb?v=1'},
-  {group:/./,name:/^(?!.*(shim|washer|cross\s*lock|cross\s*goli|holder|bearing|brg|hose|list\b|spl disc|bnutb|p.t.o)).*(u[\s.]*j(oint)?[\s.]*cross|universal\s*joint\s*kit|\buj\s*(cross|kit))/i,file:'assets/3d/uj-cross.glb?v=1'}];
+  {group:/./,name:/^(?!.*(shim|washer|cross\s*lock|cross\s*goli|holder|bearing|brg|hose|list\b|spl disc|\bnut\b|p\.t\.o)).*(u[\s.]*j(oint)?[\s.]*cross|universal\s*joint\s*kit|\buj\s*(cross|kit))/i,file:'assets/3d/uj-cross.glb?v=1'}];
 const $=s=>document.querySelector(s);
   const vertexSource = `#version 300 es
     layout(location=0) in vec3 position;
