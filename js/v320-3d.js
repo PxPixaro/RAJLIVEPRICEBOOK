@@ -1,8 +1,10 @@
 /* 360 degree 3D view inside the product photo window. Renderer from the Automotive-360 pilot. */
 (function(){
 'use strict';
-// Which products get which model. Add one line here for the next 3D part.
-const MODELS=[{group:/^QH$/i,name:/ball.{0,25}(joint|jt)/i,file:'assets/3d/ball-joint.glb?v=1'}];
+// A file named assets/3d/<GROUP>/<PART NUMBER>.glb is picked up by itself.
+// The list below is only the common model for products that have no file of their own.
+const MODELS=[{group:/^QH$/i,name:/ball.{0,25}(joint|jt)/i,file:'assets/3d/ball-joint.glb?v=1'},
+  {group:/^FENNER$/i,name:/power[\s-]*flex/i,file:'assets/3d/fenner-powerflex.glb?v=1'}];
 const $=s=>document.querySelector(s);
   const vertexSource = `#version 300 es
     layout(location=0) in vec3 position;
@@ -137,9 +139,16 @@ const $=s=>document.querySelector(s);
   }
 
 
+const groupOf=row=>clean(getField(row,'GROUP')).replace(/\s*-\s*OK$/i,'').trim();
+async function ownModel(row){
+  const group=groupOf(row).toUpperCase(),code=clean(getField(row,'CODE','PART NUMBER','PART NO'));
+  if(!group||!code)return null;
+  const file='assets/3d/'+encodeURIComponent(group)+'/'+encodeURIComponent(code)+'.glb';
+  try{return (await fetch(file,{method:'HEAD',cache:'no-cache'})).ok?{file}:null}catch(e){return null}
+}
 function modelFor(row){
-  const group=clean(getField(row,'GROUP')).replace(/\s*-\s*OK$/i,'').trim();
-  const name=clean(getField(row,'PRODUCT NAME','DESCRIPTION'));
+  const group=groupOf(row);
+  const name=clean(getField(row,'PRODUCT NAME','DESCRIPTION'))+' '+clean(getField(row,'CATAGORIES','CATEGORIES'));
   return MODELS.find(m=>m.group.test(group)&&m.name.test(name))||null;
 }
 
@@ -160,12 +169,14 @@ function draw(){
   gl.uniform3f(uniform.framing,scale/width,scale/height,.36);
   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   for(const p of geometry){
+    if(p.transparent){gl.enable(gl.BLEND);gl.depthMask(false);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}
     gl.bindVertexArray(p.vao);
     gl.uniformMatrix4fv(uniform.model,false,p.model);
     gl.uniform4fv(uniform.baseColor,p.color);
     gl.uniform2fv(uniform.finish,p.finish);
     gl.drawElements(gl.TRIANGLES,p.count,p.type,p.offset);
   }
+  gl.disable(gl.BLEND);gl.depthMask(true);
 }
 function tick(now){
   frame=0;
@@ -240,15 +251,19 @@ function build(){
 }
 function install(){
   const base=openProductImage;
+  let opened=0;
   openProductImage=function(row){
     base(row);
     if(!box)build();
-    current=modelFor(row);
+    const ticket=++opened;
+    const use=model=>{
+      current=model;tabs.hidden=!model;
+      // No photo uploaded yet: go straight to 3D.
+      mode(!!model&&!window.RAJ_V200?.imageInfo(row));
+    };
     pointers.clear();Object.assign(view,{yaw:.26,pitch:.17,zoom:1});
-    tabs.hidden=!current;
-    mode(false);
-    // No photo uploaded yet: go straight to 3D.
-    if(current&&!window.RAJ_V200?.imageInfo(row))mode(true);
+    use(modelFor(row));
+    ownModel(row).then(own=>{if(own&&ticket===opened)use(own)});
   };
 }
 // v200 replaces openProductImage just after DOMContentLoaded, so wrap it after the page has loaded.
