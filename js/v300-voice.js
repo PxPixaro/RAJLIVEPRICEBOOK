@@ -54,6 +54,7 @@ function asPartNumber(text){
   flush();
   return pieces.join(' ');
 }
+const FILLER=/(^|\s)(ka|ke|ki|rate|price|mrp|batao|bataiye|chahiye|dikhao|का|के|की|रेट|भाव|बताओ|चाहिए|दिखाओ)(?=\s|$)/gi;
 function readings(alternatives){
   const list=[];
   const add=v=>{v=String(v||'').trim();if(v&&!list.some(x=>x.toLowerCase()===v.toLowerCase()))list.push(v)};
@@ -61,6 +62,8 @@ function readings(alternatives){
     const code=asPartNumber(text);
     if(/\d/.test(code))add(code.toUpperCase());
     add(text);
+    const bare=String(text).replace(FILLER,' ').replace(/\s+/g,' ').trim();
+    if(bare&&bare!==text&&/\d/.test(asPartNumber(bare)))add(asPartNumber(bare).toUpperCase());
   });
   return list.slice(0,8);
 }
@@ -102,6 +105,26 @@ function suggestions(list){
   box.innerHTML=list.length?'<span>Kya aapne ye bola?</span>'+list.map(t=>'<button type="button" data-q="'+escapeHtml(t)+'">'+escapeHtml(t)+'</button>').join(''):'';
 }
 
+const PHONE=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+const PAUSE_MS=2000;
+// A phone returns one sentence in several pieces. Android often repeats the earlier
+// words inside the next piece, so that one replaces the text instead of being added.
+function joinPieces(results){
+  const count=Math.max(0,...results.map(r=>r.length)),out=[];
+  for(let k=0;k<count;k++){
+    let all='';
+    for(const r of results){
+      const piece=String((r[k]||r[0]).transcript||'').trim();
+      if(!piece)continue;
+      const a=all.toLowerCase(),b=piece.toLowerCase();
+      if(!all||b===a||b.startsWith(a+' '))all=piece;
+      else all+=' '+piece;
+    }
+    if(all&&!out.includes(all))out.push(all);
+  }
+  return out;
+}
+
 let active=null;
 function listen(){
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
@@ -109,25 +132,41 @@ function listen(){
   if(!Recognition){toast('Voice search ke liye Chrome ya Edge browser use karein.');return}
   if(active){active.stop();return}
   const rec=new Recognition();active=rec;
-  rec.lang='en-IN';rec.maxAlternatives=8;rec.interimResults=true;rec.continuous=false;
+  // Phone mic closes at the first small pause, so keep it open and stop it ourselves.
+  rec.lang='en-IN';rec.maxAlternatives=8;rec.interimResults=true;rec.continuous=PHONE;
   button.classList.add('listening');suggestions([]);
   status.textContent='Sun raha hoon… part number ek-ek akshar boliye, jaise "K X 5 2 5"';
-  rec.onresult=event=>{
-    const result=event.results[event.results.length-1];
-    if(!result.isFinal){status.textContent='Sun raha hoon: '+result[0].transcript;return}
-    const heard=Array.from(result,a=>a.transcript.trim()).filter(Boolean);
+  let results=[],done=false,failed=false,timer=0;
+  const wait=ms=>{clearTimeout(timer);timer=setTimeout(()=>rec.stop(),ms)};
+  const finish=()=>{
+    if(done||failed)return;
+    const heard=PHONE?joinPieces(results):results.length?Array.from(results[results.length-1],a=>a.transcript.trim()).filter(Boolean):[];
+    if(!heard.length)return;
+    done=true;
     const pick=best(heard);
     input.value=pick.text;
     runUniversalSearch(pick.text);
     status.textContent='Aapne bola: "'+heard[0]+'"  →  search: '+pick.text+'  ('+filtered.length.toLocaleString('en-IN')+' products)';
     suggestions(pick.others);
   };
+  rec.onresult=event=>{
+    results=Array.from(event.results);
+    const result=results[results.length-1];
+    if(PHONE){
+      status.textContent='Sun raha hoon: '+joinPieces(results)[0];
+      wait(PAUSE_MS);
+    }else if(!result.isFinal)status.textContent='Sun raha hoon: '+result[0].transcript;
+    else finish();
+  };
   rec.onerror=e=>{
+    if(done||(results.length&&e.error==='no-speech'))return;
+    failed=true;
     const why={'not-allowed':'Mic ki permission dijiye.','no-speech':'Awaaz nahi aayi, dobara mic dabaiye.','network':'Voice search ke liye internet chahiye.'}[e.error];
     status.textContent=why||('Voice error: '+e.error);
   };
-  rec.onend=()=>{button.classList.remove('listening');active=null};
+  rec.onend=()=>{clearTimeout(timer);if(PHONE)finish();button.classList.remove('listening');active=null};
   rec.start();
+  if(PHONE)wait(8000);
 }
 function bind(){
   const button=$('#voiceSearchBtn');
@@ -135,5 +174,5 @@ function bind(){
   $('#universalSearchInput')?.addEventListener('input',e=>{if(e.isTrusted)suggestions([])});
 }
 if(document.readyState==='complete')bind();else window.addEventListener('load',bind,{once:true});
-window.RAJ_V300_VOICE={asPartNumber,readings,best};
+window.RAJ_V300_VOICE={asPartNumber,readings,best,joinPieces};
 })();
