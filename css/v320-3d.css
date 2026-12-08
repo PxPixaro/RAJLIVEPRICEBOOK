@@ -1,0 +1,8 @@
+.v3d-tabs{display:flex;gap:8px;justify-content:center;padding:8px}
+.v3d-tabs[hidden],.v3d-box[hidden]{display:none!important}
+.v3d-tabs button{padding:8px 18px;border-radius:999px;border:2px solid #0965c4;background:#fff;color:#0965c4;font-weight:800;cursor:pointer}
+.v3d-tabs button[aria-pressed="true"]{background:#0965c4;color:#fff}
+.image-modal-card.show-3d .image-stage,.image-modal-card.show-3d #imageError{display:none!important}
+.v3d-box{display:flex;flex-direction:column;align-items:center;gap:6px;padding:0 12px 12px}
+.v3d-box canvas{width:100%;height:min(60vh,520px);touch-action:none;cursor:grab;background:radial-gradient(#fff,#e9eef5);border-radius:12px}
+.v3d-box small{text-align:center;color:#51647c}
