@@ -4,7 +4,8 @@
 // A file named assets/3d/<GROUP>/<PART NUMBER>.glb is picked up by itself.
 // The list below is only the common model for products that have no file of their own.
 const MODELS=[{group:/^QH$/i,name:/ball.{0,25}(joint|jt)/i,file:'assets/3d/ball-joint.glb?v=1'},
-  {group:/^FENNER$/i,name:/power[\s-]*flex/i,file:'assets/3d/fenner-powerflex.glb?v=1'}];
+  {group:/^FENNER$/i,name:/power[\s-]*flex/i,file:'assets/3d/fenner-powerflex.glb?v=1'},
+  {group:/^CHAMPION$/i,name:/ignition\s*coil\s(?!.*cable)/i,file:'assets/3d/champion-ignition-coil.glb?v=1'}];
 const $=s=>document.querySelector(s);
   const vertexSource = `#version 300 es
     layout(location=0) in vec3 position;
