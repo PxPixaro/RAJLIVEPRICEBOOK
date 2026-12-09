@@ -142,11 +142,47 @@ const $=s=>document.querySelector(s);
 
 
 const groupOf=row=>clean(getField(row,'GROUP')).replace(/\s*-\s*OK$/i,'').trim();
-async function ownModel(row){
+const owned=new Map();
+// One quick check per part number (remembered), so the badge and the photo window agree.
+function ownModel(row){
   const group=groupOf(row).toUpperCase(),code=clean(getField(row,'CODE','PART NUMBER','PART NO'));
-  if(!group||!code)return null;
-  const file='assets/3d/'+encodeURIComponent(group)+'/'+encodeURIComponent(code)+'.glb';
-  try{return (await fetch(file,{method:'HEAD',cache:'no-cache'})).ok?{file}:null}catch(e){return null}
+  if(!group||!code)return Promise.resolve(null);
+  const key=group+'|'+code;
+  if(!owned.has(key)){
+    const file='assets/3d/'+encodeURIComponent(group)+'/'+encodeURIComponent(code)+'.glb';
+    owned.set(key,fetch(file,{method:'HEAD'}).then(r=>r.ok?{file}:null,()=>null));
+  }
+  return owned.get(key);
+}
+const known=row=>{const key=groupOf(row).toUpperCase()+'|'+clean(getField(row,'CODE','PART NUMBER','PART NO'));return owned.has(key)};
+
+// "360°" badge on the small picture in the table, so people notice 3D is there.
+function badge(button){
+  if(button.querySelector('.v3d-badge'))return;
+  const b=document.createElement('span');b.className='v3d-badge';b.textContent='360°';b.title='360° 3D view available';
+  button.appendChild(b);
+}
+const watcher='IntersectionObserver' in window?new IntersectionObserver(entries=>entries.forEach(e=>{
+  if(!e.isIntersecting)return;watcher.unobserve(e.target);
+  const row=allData[Number(e.target.dataset.rowIndex)];
+  if(row)ownModel(row).then(own=>{if(own)badge(e.target)});
+}),{rootMargin:'200px'}):null;
+let pending=0;
+function mark(){
+  pending=0;
+  document.querySelectorAll('#priceTable tbody .view-image-btn:not([data-v3d])').forEach(button=>{
+    const row=allData[Number(button.dataset.rowIndex)];
+    if(!row)return;
+    button.dataset.v3d='1';
+    if(modelFor(row))badge(button);
+    else if(watcher)watcher.observe(button);
+  });
+}
+function watchTable(){
+  const body=document.querySelector('#priceTable tbody');
+  if(!body)return;
+  new MutationObserver(()=>{if(!pending)pending=setTimeout(mark,120)}).observe(body,{childList:true});
+  mark();
 }
 function modelFor(row){
   const group=groupOf(row);
@@ -154,6 +190,7 @@ function modelFor(row){
   return MODELS.find(m=>m.group.test(group)&&m.name.test(name))||null;
 }
 
+let three3d=false;
 let box,tabs,canvas,note,gl,program,uniform,current=null,geometry=null,frame=0,last=0,resumeAt=0;
 const files=new Map(),meshes=new Map(),pointers=new Map();
 const view={yaw:.26,pitch:.17,zoom:1};
@@ -222,12 +259,12 @@ function mode(three){
   card.classList.toggle('show-3d',three);
   box.hidden=!three;
   tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String((b.dataset.mode==='3d')===three)));
-  if(three)load(current);
+  if(three){tabs.querySelector('[data-mode="3d"]').classList.add('seen');load(current)}
 }
 function build(){
   const card=$('#imageModal .image-modal-card'),stage=card.querySelector('.image-stage');
   tabs=document.createElement('div');tabs.className='v3d-tabs';
-  tabs.innerHTML='<button type="button" data-mode="photo">Photo</button><button type="button" data-mode="3d">360° 3D</button>';
+  tabs.innerHTML='<button type="button" data-mode="photo">Photo</button><button type="button" data-mode="3d">360° 3D <i>NEW</i></button>';
   box=document.createElement('div');box.className='v3d-box';
   box.innerHTML='<canvas aria-label="360 degree product view"></canvas><small></small>';
   stage.before(tabs);stage.after(box);
@@ -260,6 +297,7 @@ function install(){
     const ticket=++opened;
     const use=model=>{
       current=model;tabs.hidden=!model;
+      if(model&&!three3d)tabs.querySelector('[data-mode="3d"]').classList.remove('seen');
       // No photo uploaded yet: go straight to 3D.
       mode(!!model&&!window.RAJ_V200?.imageInfo(row));
     };
@@ -269,5 +307,6 @@ function install(){
   };
 }
 // v200 replaces openProductImage just after DOMContentLoaded, so wrap it after the page has loaded.
-if(document.readyState==='complete')setTimeout(install,0);else window.addEventListener('load',()=>setTimeout(install,0),{once:true});
+function start(){install();watchTable()}
+if(document.readyState==='complete')setTimeout(start,0);else window.addEventListener('load',()=>setTimeout(start,0),{once:true});
 })();
