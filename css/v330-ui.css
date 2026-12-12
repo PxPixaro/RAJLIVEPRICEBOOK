@@ -8,3 +8,6 @@ html body .v103-check-row.is-on span{color:#fff!important}
 .v330-nav button{width:46px;height:46px;border-radius:50%;border:2px solid #fff;background:#0965c4;color:#fff;font-size:20px;font-weight:900;box-shadow:0 4px 12px #0006;opacity:.92;touch-action:manipulation}
 @media(max-width:900px){.v330-nav{display:flex}}
 @media print{.v330-nav{display:none!important}}
+.v330-side{display:none;justify-content:center;gap:14px;padding:8px}
+.v330-side.show{display:flex}
+html body .v330-side button{min-width:120px;padding:9px 18px;border-radius:999px;border:2px solid #0965c4!important;background:#0965c4!important;color:#fff!important;font-weight:900;cursor:pointer;touch-action:manipulation}

@@ -2139,7 +2139,7 @@ function buildGroupIndexPages(productPages){
 // RKI price list: big CODE / PRODUCT NAME / price columns, small spec columns.
 // Company part number is left out; related code and status note print under the product name.
 // The page is landscape so the reference columns stay readable.
-const RKI_PDF_HIDE=['COMPANYPARTNUMBER','RELATEDCODE','STATUSNOTE'];
+const RKI_PDF_HIDE=['COMPANYPARTNUMBER','CROSSREFERNCENO','RELATEDCODE','STATUSNOTE'];
 const RKI_PDF_COLS={OEPARTNO:[82,['O.E.M REF.'],6],CROSSREFERNCENO:[72,['CROSS REF.'],6],VARIANT:[42,['VARIANT'],5],CODE:[56,['CODE'],7],UNIT:[21,['UNIT'],6],GST:[20,['GST'],6],RATE:[29,['RATE'],6.5],MRP:[29,['MRP'],6.5],
   'STDPKG':[19,['STD','PKG'],5],'PKGSIZE':[17,['PKG'],5],DIA:[27,['DIA'],5],SPLINES:[22,['SPL'],5],HOLE:[19,['HOLE'],4.8],FR:[22,['F/R'],5],
   SIZE:[29,['SIZE'],5],SIZEMM:[23,['MM'],5],SIZEINCH:[22,['INCH'],5],NOOFTEETH:[22,['TEETH'],4.8]};
