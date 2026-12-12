@@ -24,19 +24,19 @@
   <script defer src="js/pdf-brand-logos.js?v=400-rki"></script>
 <script defer="" src="js/filter-master-v98.js?v=102"></script>
 <script defer="" src="js/facet-index-v102.js?v=102"></script>
-<script defer="" src="js/app.js?v=401-rkipdf"></script>
+<script defer="" src="js/app.js?v=402-fast"></script>
   <script defer="" src="js/v45-config.js?v=160-secure-login"></script>
   <script defer="" src="js/customer-master.js?v=46"></script>
   <script defer="" src="js/offers.js?v=46"></script>
   <script defer="" src="js/image-search-index.js?v=82-offline-visual"></script>
   <script defer="" src="js/image-search-v82.js?v=82-offline-visual"></script>
-  <script defer="" src="js/v45.js?v=400-rki"></script>
+  <script defer="" src="js/v45.js?v=402-fast"></script>
   <script defer="" src="js/catalog-pack-index-v123.js?v=124-allbrands"></script>
   <script defer="" src="js/catalog-pdf-v128.js?v=302"></script>
   <link rel="stylesheet" href="css/v45.css?v=134-master-cleanup">
   <link rel="stylesheet" href="css/help-center-v130.css?v=130-actions-audio">
 <link rel="stylesheet" href="css/v200.css?v=204">
-<link rel="stylesheet" href="css/v300.css?v=310"><link rel="stylesheet" href="css/v320-3d.css?v=2">
+<link rel="stylesheet" href="css/v300.css?v=310"><link rel="stylesheet" href="css/v320-3d.css?v=2"><link rel="stylesheet" href="css/v330-ui.css?v=1">
   <style id="v25-smart-filter-styles">
     /* Independent filter controls */
     .filters-grid label > span.filter-heading{
@@ -632,7 +632,7 @@
           <p data-editable="true" data-edit-key="heroText200">Part number, gaadi, model ya brand likhiye. Pura price book ek saath search hota hai.</p>
           <div class="v200-cta">
             <button type="button" id="v200Go">Search product &rarr;</button>
-            <a href="https://rajagencies.info/" target="_blank" rel="noopener">Main website</a>
+            <a class="v330-site" href="https://rajagencies.info/" target="_blank" rel="noopener">🌐 Official Website</a>
           </div>
           <ul class="v200-stats"><li><b>45,000+</b>Products</li><li><b>90+</b>Brands</li><li><b>Live</b>Rate &amp; MRP</li></ul>
         </div>
@@ -684,7 +684,7 @@
           <div class="catalog-file-icon">PDF</div>
           <div class="catalog-card-copy">
             <span>Selected group downloads</span>
-            <strong id="catalogTitle">Aayub Downloads</strong>
+            <strong id="catalogTitle">All Groups Pricelist</strong>
             <small id="catalogStatus">Instant-cache A4 Catalogue: group select hote hi PDF background me ready hota hai; next click direct download karega.</small>
           </div>
           <div class="catalog-actions" role="group" aria-label="Selected group downloads">
@@ -732,7 +732,7 @@
       <div class="results-toolbar">
         <div class="selected-brand">
           <div class="brand-logo-wrap"><img id="brandLogo" alt="" data-logo-brand="AAYUB" data-logo-resolved="1" style="visibility: visible;" src="assets/brand-logos/AAYUB.png"></div>
-          <div><span>Selected price book</span><strong id="selectedBrand">Aayub</strong><em id="screenListDate" class="screen-list-date">Company List Date: 00/00/2026</em></div>
+          <div><span>Selected price book</span><strong id="selectedBrand">All Products</strong><em id="screenListDate" class="screen-list-date">Company List Date: 00/00/2026</em></div>
         </div>
         
         <div class="summary">
@@ -1813,7 +1813,8 @@
     function v103Control(id){return document.querySelector('.v103-multi-wrap[data-filter-id="'+id+'"]')}
     function v103Available(id){
       const select=document.getElementById(id);if(!select)return [];
-      const out=[];for(const option of select.options){const value=clean(option.value);if(value)out.push(value)}return v98UniqueSorted(out);
+      // options are already unique and sorted when they are written into the select
+      const out=[];for(const option of select.options){const value=clean(option.value);if(value)out.push(value)}return out;
     }
     function v103ButtonText(id,selected){
       const def=FAST_FILTERS.find(function(x){return x.id===id});const allLabel=def?def.label:'All';
@@ -1824,18 +1825,22 @@
     }
     function v103RenderMulti(id){
       const wrap=v103Control(id),select=document.getElementById(id);if(!wrap||!select)return;
-      const selected=v103State(id),available=v103Available(id),button=wrap.querySelector('.v103-multi-button'),panel=wrap.querySelector('.v103-multi-panel');
+      const selected=v103State(id),button=wrap.querySelector('.v103-multi-button'),panel=wrap.querySelector('.v103-multi-panel');
+      button.textContent=v103ButtonText(id,selected);button.classList.toggle('active',selected.length>0);button.title=selected.length?selected.join(', '):button.textContent;
+      const clearButton=wrap.querySelector('.v107-multi-clear');if(clearButton)clearButton.disabled=!selected.length;
+      if(!wrap.classList.contains('open'))return;
+      const available=v103Available(id),picked=new Set(selected.map(normalizedSearch));
       const search=wrap.querySelector('.filter-search[data-target="'+id+'"]')||document.querySelector('.filter-search[data-target="'+id+'"]');
       const query=normalizedSearch(search?.value||'');
       const shown=query?available.filter(function(v){return normalizedSearch(v).includes(query)}):available;
-      button.textContent=v103ButtonText(id,selected);button.classList.toggle('active',selected.length>0);button.title=selected.length?selected.join(', '):button.textContent;
-      const clearButton=wrap.querySelector('.v107-multi-clear');if(clearButton)clearButton.disabled=!selected.length;
       const allLabel=(FAST_FILTERS.find(function(x){return x.id===id})||{}).label||'All';
-      let html='<label class="v103-check-row v103-all"><input type="checkbox" data-v103-all="1" '+(!selected.length?'checked':'')+'><span>'+escapeHtml(allLabel)+'</span></label>';
-      if(shown.length){html+=shown.map(function(value){const checked=selected.some(function(x){return v98SameValue(x,value)});return '<label class="v103-check-row"><input type="checkbox" data-v103-value="'+escapeHtml(value)+'" '+(checked?'checked':'')+'><span>'+escapeHtml(value)+'</span></label>'}).join('')}
+      const item=function(attr,label,on){return '<div class="v103-check-row'+(on?' is-on':'')+'" role="option" tabindex="0" aria-selected="'+on+'" '+attr+'><span>'+escapeHtml(label)+'</span></div>'};
+      let html=item('data-v103-all="1"',allLabel,!selected.length).replace('v103-check-row','v103-check-row v103-all');
+      if(shown.length)html+=shown.map(function(value){return item('data-v103-value="'+escapeHtml(value)+'"',value,picked.has(normalizedSearch(value)))}).join('');
       else html+='<div class="v103-empty-options">No matching option</div>';
-      const optionsHost=wrap.querySelector('.v104-multi-options');
-      if(optionsHost)optionsHost.innerHTML=html;else panel.innerHTML=html;
+      const host=wrap.querySelector('.v104-multi-options')||panel;
+      const hostTop=host.scrollTop,panelTop=panel.scrollTop;
+      host.innerHTML=html;host.scrollTop=hostTop;panel.scrollTop=panelTop;
     }
     window.RAJ_V103_RENDER_MULTI=v103RenderMulti;
     window.RAJ_V103_RENDER_ALL_MULTI=function(){V103_MULTI_IDS.forEach(v103RenderMulti)};
@@ -1878,17 +1883,21 @@
           v103RenderMulti(def.id);wrap.classList.remove('open');button.setAttribute('aria-expanded','false');
           USER_FILTER_SCOPE_ACTIVE=true;if(typeof flushPendingFilterApply==='function')flushPendingFilterApply();applyFilters(true);
         });
-        panel.addEventListener('change',function(event){
-          const input=event.target;if(!(input instanceof HTMLInputElement))return;
+        // A tap on the name adds it; a second tap removes it. The list stays open.
+        const toggle=function(event){
+          const row=event.target.closest('.v103-check-row');if(!row||!panel.contains(row))return;
+          event.preventDefault();event.stopPropagation();
           let values=v103State(def.id);
-          if(input.dataset.v103All){values=[]}
-          else{const value=clean(input.dataset.v103Value);if(input.checked){if(value&&!values.some(function(x){return v98SameValue(x,value)}))values.push(value)}else values=values.filter(function(x){return !v98SameValue(x,value)})}
+          if(row.dataset.v103All){values=[]}
+          else{const value=clean(row.dataset.v103Value);if(values.some(function(x){return v98SameValue(x,value)}))values=values.filter(function(x){return !v98SameValue(x,value)});else values.push(value)}
           window.RAJ_V103_SET_MULTI_SELECTIONS(def.id,values,{silent:true});select.value='';
-          const typed=wrap.querySelector('.filter-search[data-target="'+def.id+'"]')||document.querySelector('.filter-search[data-target="'+def.id+'"]');
           v103RenderMulti(def.id);
-          USER_FILTER_SCOPE_ACTIVE=true;if(typeof flushPendingFilterApply==='function')flushPendingFilterApply();applyFilters(true);
-          if(typed)requestAnimationFrame(function(){if(wrap.classList.contains('open')){typed.focus();typed.select()}});
-        });
+          USER_FILTER_SCOPE_ACTIVE=true;if(typeof flushPendingFilterApply==='function')flushPendingFilterApply();
+          // let the tick show first, then filter the table
+          setTimeout(function(){applyFilters(true)},0);
+        };
+        panel.addEventListener('click',toggle);
+        panel.addEventListener('keydown',function(event){if(event.key==='Enter'||event.key===' ')toggle(event)});
         if(search)search.addEventListener('input',function(){if(wrap.classList.contains('open'))v103RenderMulti(def.id)});
         new MutationObserver(function(){v103RenderMulti(def.id)}).observe(select,{childList:true,subtree:true});
         v103RenderMulti(def.id);
@@ -1939,8 +1948,7 @@
       v65FastStarted=true;
       const masterGroups=typeof masterValuesForFilter==='function'?masterValuesForFilter('groupFilter'):[];
       const firstGroups=masterGroups.length?masterGroups:unique(allData,'GROUP');
-      const aayub=firstGroups.find(function(x){return normalizedSearch(x)==='aayub'})||'Aayub';
-      document.getElementById('groupFilter').value=aayub;
+      document.getElementById('groupFilter').value='';
       setTimeout(function(){applyFilters(true)},0);
     }
     window.addEventListener('raj-auth-ready',startFastEngineAfterLogin,{once:true});
@@ -2009,6 +2017,7 @@
 <script defer src="js/v300-share.js?v=300"></script>
 <script defer src="js/v300-guide.js?v=300"></script>
 <script defer src="js/v320-3d.js?v=7"></script>
+<script defer src="js/v330-ui.js?v=1"></script>
   <script src="js/v49.js?v=74-preparing-splash"></script>
   <script src="js/v50.js?v=200"></script>
 

@@ -73,10 +73,8 @@ function refreshSpecialFacets(preserveGroup=true){
   let old=gf?gf.value:'';
   if(!preserveGroup&&!userScoped)old='';
   const base=rowsForSpecial();
-  if(!old&&gf&&!userScoped){const a=[...gf.options].find(o=>normalizeSearchText(o.value)==='AAYUB');if(a)old=a.value}
   setOptions(gf,uniqueSorted(base.map(group)),'All groups');
   if(old&&[...gf.options].some(o=>o.value===old))gf.value=old;
-  else if(gf&&!userScoped){const a=[...gf.options].find(o=>normalizeSearchText(o.value)==='AAYUB');if(a)gf.value=a.value}
 }
 function specialCascade(){
   let r=rowsForSpecial();
@@ -580,23 +578,16 @@ function initAuthGate(){
       window.RAJ_AUTH_READY=true;
       setTimeout(()=>window.dispatchEvent(new CustomEvent('raj-auth-ready',{detail:{customer:null,public:true}})),0);
     }
-    const gf=q('#groupFilter');
-    if(gf){
-      const a=[...gf.options].find(o=>normalizeSearchText(o.value)==='AAYUB');
-      if(a&&!gf.value)gf.value=a.value;
-    }
-    const logo=q('#brandLogo'),printLogo=q('#printBrandLogo');
-    try{if(logo)setBrandLogoImage(logo,'AAYUB');if(printLogo)setBrandLogoImage(printLogo,'AAYUB')}catch(_e){}
+    const logo=q('#brandLogo');
     const stableSince=performance.now();
     const waitStable=()=>{
       if(opened)return;
-      const selected=normalizeSearchText(q('#groupFilter')?.value||'');
       const countText=String(q('#recordCount')?.textContent||'').replace(/[^0-9]/g,'');
       const hasRows=Number(countText)>0;
       const logoReady=!logo||logo.dataset.logoResolved==='1'||(logo.complete&&logo.naturalWidth>0);
       // Give the AAYUB render/logo a short covered window. Never hold the user longer
       // than 900 ms here; on very slow devices the page still opens safely.
-      if((selected!=='AAYUB'||!hasRows||!logoReady)&&performance.now()-stableSince<900){
+      if((!hasRows||!logoReady)&&performance.now()-stableSince<900){
         setTimeout(waitStable,45);return;
       }
       requestAnimationFrame(()=>requestAnimationFrame(finishReveal));
@@ -617,14 +608,14 @@ function initAuthGate(){
     // readiness check finishes. On slow networks we allow up to ~9 seconds, then use
     // the bundled data safely instead of trapping the customer on a loader.
     if(elapsed<1100){setTimeout(openPublicDashboard,Math.max(45,1100-elapsed));return}
-    if(!boot.ready&&elapsed<9000){setTimeout(openPublicDashboard,90);return}
+    if(!boot.ready&&elapsed<3500){setTimeout(openPublicDashboard,90);return}
     clearInterval(v132StatusTimer);if(bootStatus)bootStatus.textContent=boot.ready?'Latest price book ready':'Opening with saved price book…';
     prepareAayubBeforeReveal();
   };
 
   ['raj-boot-ready','raj-data-preloaded','raj-hosted-price-ready','raj-v69-aayub-ready','raj-filter-master-ready'].forEach(eventName=>window.addEventListener(eventName,openPublicDashboard));
   openPublicDashboard();
-  setTimeout(openPublicDashboard,9100);
+  setTimeout(openPublicDashboard,3600);
 }
 // Admin password is checked by Firebase Authentication. No password is stored in this code.
 async function verifyAdmin(email,password){
@@ -835,7 +826,6 @@ async function liveApiSync(){const url=apiUrl(CFG.LIVE_PRODUCTS_ENDPOINT);if(!ur
 function setSpecial(type){
   const gf=q('#groupFilter');
   let keepGroup=gf?.value||'';
-  if(!keepGroup&&gf){const a=[...gf.options].find(o=>normalizeSearchText(o.value)==='AAYUB');if(a)keepGroup=a.value}
   V45.special=V45.special===type?'':type;
   q('#newLaunchBtn')?.classList.toggle('active',V45.special==='new');
   if(typeof window.RAJ_V103_CLEAR_MULTI_FILTERS==='function')window.RAJ_V103_CLEAR_MULTI_FILTERS();else window.RAJ_SEGMENT_MULTI_V102=[];
@@ -863,7 +853,7 @@ function bindMain(){
     V45.special='';if(typeof window.RAJ_V103_CLEAR_MULTI_FILTERS==='function')window.RAJ_V103_CLEAR_MULTI_FILTERS();else window.RAJ_SEGMENT_MULTI_V102=[];
     USER_FILTER_SCOPE_ACTIVE=false;['groupFilter','subGroupFilter','segmentFilter','vehicleFilter','modelFilter','categoryFilter','subCategoryFilter'].forEach(id=>{if(q('#'+id))q('#'+id).value=''});
     q('#searchInput').value='';q('#universalSearchInput').value='';document.querySelectorAll('.filter-search').forEach(x=>x.value='');
-    cascade();const gf=q('#groupFilter');if(gf){const a=[...gf.options].find(o=>normalizeSearchText(o.value)==='AAYUB');if(a)gf.value=a.value}cascade();refreshSpecialFacets(true);applyFilters();
+    cascade();refreshSpecialFacets(true);applyFilters();
   };
   q('#newLaunchBtn')?.addEventListener('click',()=>setSpecial('new'));
   q('#offerSchemeBtn')?.addEventListener('click',openOffers);

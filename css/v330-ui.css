@@ -1,0 +1,10 @@
+.v103-check-row{cursor:pointer;user-select:none;content-visibility:auto;contain-intrinsic-size:auto 34px}
+.v103-check-row input{display:none}
+html body .v103-check-row.is-on{background:#0965c4!important;color:#fff!important;font-weight:800}
+html body .v103-check-row.is-on span{color:#fff!important}
+.v200-cta a.v330-site{background:#ffc20e!important;color:#06245a!important;border:2px solid #fff!important;font-weight:900;animation:v330Zoom 1.3s ease-in-out infinite;box-shadow:0 4px 14px #0005}
+@keyframes v330Zoom{0%,100%{transform:scale(1)}50%{transform:scale(1.09)}}
+.v330-nav{display:none;position:fixed;right:6px;top:42%;z-index:9000;flex-direction:column;gap:10px}
+.v330-nav button{width:46px;height:46px;border-radius:50%;border:2px solid #fff;background:#0965c4;color:#fff;font-size:20px;font-weight:900;box-shadow:0 4px 12px #0006;opacity:.92;touch-action:manipulation}
+@media(max-width:900px){.v330-nav{display:flex}}
+@media print{.v330-nav{display:none!important}}

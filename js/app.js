@@ -289,18 +289,18 @@ function v68StartBackgroundPreload(){
     if(V68_PRELOAD.data!==allData){V68_PRELOAD.running=false;return v68StartBackgroundPreload()}
     const started=performance.now();let processed=0;
     const bootSplashOpen=!!document.getElementById('v74BootSplash')?.classList.contains('open');
-    const maxChunk=bootSplashOpen?260:52;
+    const maxChunk=bootSplashOpen?3000:52;
     const minChunk=bootSplashOpen?36:8;
-    const budgetMs=bootSplashOpen?7:2.5;
+    const budgetMs=bootSplashOpen?40:2.5;
     while(V68_PRELOAD.fast<allData.length&&processed<maxChunk){
-      if(processed>minChunk&&deadline&&typeof deadline.timeRemaining==='function'&&!deadline.didTimeout&&deadline.timeRemaining()<2)break;
-      if(processed>minChunk&&!deadline&&performance.now()-started>budgetMs)break;
+      if(!bootSplashOpen&&processed>minChunk&&deadline&&typeof deadline.timeRemaining==='function'&&!deadline.didTimeout&&deadline.timeRemaining()<2)break;
+      if(processed>minChunk&&(!deadline||bootSplashOpen)&&performance.now()-started>budgetMs)break;
       const i=V68_PRELOAD.fast++,row=allData[i];processed++;
       if(row&&(typeof row==='object'||typeof row==='function'))rowIndexMap.set(row,i);
       FAST_ROWS[i]=v68FastMeta(row,i);
     }
     if(V68_PRELOAD.fast<allData.length){
-      if('requestIdleCallback' in window)requestIdleCallback(run,{timeout:bootSplashOpen?35:100});else setTimeout(()=>run(null),bootSplashOpen?4:18);
+      if('requestIdleCallback' in window&&!bootSplashOpen)requestIdleCallback(run,{timeout:100});else setTimeout(()=>run(null),bootSplashOpen?4:18);
     }else{
       V68_PRELOAD.ready=true;V68_PRELOAD.running=false;
       window.RAJ_FULL_PRELOAD_READY=true;
@@ -376,7 +376,7 @@ function options(el, values, label){
   if(values.includes(current))el.value=current;
 }
 
-const DEFAULT_GROUP_BRAND='Aayub';
+const DEFAULT_GROUP_BRAND=''; // open with All groups
 function setDefaultGroupBrand(force=false){
   const el=$('#groupFilter');
   if(!el)return false;
@@ -739,7 +739,20 @@ function v103SetMultiValues(id,values){
   const out=[],seen=new Set();for(const value of values||[]){const v=clean(value),k=v94Norm(v);if(v&&k&&!seen.has(k)){seen.add(k);out.push(v)}}
   window.RAJ_MULTI_FILTERS_V103[id]=out;if(id==='segmentFilter')window.RAJ_SEGMENT_MULTI_V102=out.slice();return out;
 }
+const V330_MEMO=new Map();
+const V330_FIELDS={groupFilter:['GROUP','GROUP / BRAND','BRAND'],modelFilter:['MODEL'],categoryFilter:['CATAGORIES','CATEGORIES','CATEGORY']};
 function v103MultiMatch(row,id,selections){
+  const fields=V330_FIELDS[id],picked=(Array.isArray(selections)?selections:v103MultiValues(id)).filter(Boolean);
+  if(!fields||!picked.length)return v103MultiMatchRow(row,id,picked);
+  const key=id+'\u0001'+picked.join('\u0001');
+  let memo=V330_MEMO.get(key);
+  if(!memo){if(V330_MEMO.size>40)V330_MEMO.clear();V330_MEMO.set(key,memo=new Map())}
+  const raw=getField(row,...fields);
+  let hit=memo.get(raw);
+  if(hit===undefined)memo.set(raw,hit=v103MultiMatchRow(row,id,picked));
+  return hit;
+}
+function v103MultiMatchRow(row,id,selections){
   const values=(Array.isArray(selections)?selections:v103MultiValues(id)).filter(Boolean);if(!values.length)return true;
   if(id==='groupFilter'){const raw=v94Norm(getField(row,'GROUP','GROUP / BRAND','BRAND'));return values.some(v=>raw===v94Norm(v))}
   if(id==='subGroupFilter'){const raw=v94Norm(subGroupValue(row));return values.some(v=>raw===v94Norm(v))}
@@ -3493,7 +3506,8 @@ async function refreshHostedPriceWorkbook(){
   };
   const v71CheckHostedPrice=async()=>{
     window.RAJ_BOOT_MARK?.('hosted',false);
-    if(!/^https?:$/.test(location.protocol)){v71MarkHostedReady();return}
+    v71MarkHostedReady();
+    if(!/^https?:$/.test(location.protocol))return;
     const controller=typeof AbortController==='function'?new AbortController():null;
     const timer=setTimeout(()=>controller?.abort(),10000);
     try{
