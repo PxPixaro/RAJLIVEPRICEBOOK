@@ -2310,8 +2310,8 @@ function fastPdfPages(){
         // remaining text and grow the row instead of shrinking it to unreadable size.
         if(rki){
           if(key==='PRODUCT NAME'){
-            const related=clean(getField(r,'RELATED CODE')),note=clean(getField(r,'STATUS / NOTE'));
-            return v139WrapAllText(value+(related?'  | Related: '+related:'')+(note?'  | NOTE: '+note:''),widths[i],7.8);
+            const related=clean(getField(r,'RELATED CODE'));
+            return v139WrapAllText(value+(related?'  | Related: '+related:''),widths[i],7.8);
           }
           const spec=String(value).replace(/\u00d7/g,' x ');
           return rkiBig(rkiKey(col))?[pdfAscii(value)]:v139WrapAllText(spec,['OEPARTNO','CROSSREFERNCENO'].includes(rkiKey(col))?widths[i]-6:widths[i]+1,5.8);

@@ -27,6 +27,11 @@ function brands(){
   }
   return brandList;
 }
+const HI={'अ':'a','आ':'a','इ':'i','ई':'i','उ':'u','ऊ':'u','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ा':'a','ि':'i','ी':'i','ु':'u','ू':'u','े':'e','ै':'e','ो':'o','ौ':'o','ॉ':'o',
+  'क':'k','ख':'kh','ग':'g','घ':'gh','च':'ch','छ':'chh','ज':'j','झ':'jh','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'f','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','ं':'n','ँ':'n'};
+const latin=v=>String(v).replace(/[\u0900-\u097F]/g,ch=>HI[ch]||'');
+// "AAYUB", "ayyub", "अय्यूब" all become AYUB
+const sound=v=>latin(v).toUpperCase().replace(/[^A-Z0-9]/g,'').replace(/OO/g,'U').replace(/EE/g,'I').replace(/PH/g,'F').replace(/(.)\1+/g,'$1');
 function findBrand(text){
   const padded=' '+String(text).toUpperCase().replace(/[^A-Z0-9]+/g,' ')+' ';
   let best='';
@@ -34,7 +39,10 @@ function findBrand(text){
     const spaced=' '+b.toUpperCase().replace(/[^A-Z0-9]+/g,' ').trim()+' ';
     if((padded.includes(spaced)||(norm(b).length>4&&norm(text).includes(norm(b))))&&b.length>best.length)best=b;
   }
-  return best;
+  if(best)return best;
+  const words=String(text).split(/[\s,.]+/).map(sound).filter(w=>w.length>2);
+  const pairs=words.concat(words.slice(1).map((w,i)=>words[i]+w));
+  return brands().find(b=>{const t=sound(b);return t.length>2&&pairs.includes(t)})||'';
 }
 function indexTags(){return [...($('#indexPriceBookFilter')?.options||[])].map(o=>o.value).filter(Boolean)}
 function findIndexTag(text){
@@ -73,6 +81,7 @@ function panel(title,note,blob,name){
     row.innerHTML='<a target="_blank" rel="noopener">📄 PDF Kholein</a><a>⬇ Download</a>';
     const [open,save]=row.querySelectorAll('a');
     open.href=save.href=url;save.download=name;
+    save.click();
   }
 }
 async function makePricePdf(rows,label,onlyIndex){
@@ -88,6 +97,11 @@ async function run(cmd){
   const brand=wantsBrand?(brands().find(b=>norm(b)===norm(cmd.brand))||''):'';
   if(wantsBrand&&!brand){panel('Kaunsa brand?','Brand ka naam bhi boliye, jaise "RKI ka catalog".');return}
   try{
+    if(brand){
+      // show the chosen brand on screen too
+      USER_FILTER_SCOPE_ACTIVE=true;RAJ_V103_CLEAR_MULTI_FILTERS();RAJ_V103_SET_MULTI_SELECTIONS('groupFilter',[brand]);
+      $('#groupFilter').value='';$('#universalSearchInput').value='';applyFilters(true);
+    }
     if(cmd.action==='catalog'){
       panel(brand+' catalog ban raha hai…','Thoda rukiye');
       const out=await window.RAJ_V300_CATALOGUE(brand);
@@ -124,50 +138,37 @@ function instructions(){
   'query is for search and image: the part number with no spaces (letters and digits spoken one by one belong together) or short English search words such as vehicle, model and part name; leave out words like rate, price, batao, dikhao. '+
   'brand must be exactly one of: '+brands().join(', ')+'. index must be exactly one of: '+indexTags().join(', ')+'.';
 }
+const PROXY=()=>String(window.RAJ_AI_PROXY_URL||'').trim();
+const aiOn=()=>!!(PROXY()||getKey());
+// Gemini is sometimes busy (503): try a second model before giving up.
+const MODELS=['gemini-flash-latest','gemini-flash-lite-latest'];
 async function askGemini(part){
-  const response=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+MODEL+':generateContent',{
-    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':getKey()},
-    body:JSON.stringify({systemInstruction:{parts:[{text:instructions()}]},contents:[{role:'user',parts:[part]}],generationConfig:{responseMimeType:'application/json',temperature:0}})
-  });
-  if(!response.ok)throw new Error('Gemini '+response.status);
-  const data=await response.json();
-  return JSON.parse(data.candidates[0].content.parts.map(p=>p.text||'').join(''));
+  const body={systemInstruction:{parts:[{text:instructions()}]},contents:[{role:'user',parts:[part]}],generationConfig:{responseMimeType:'application/json',temperature:0}};
+  let failure;
+  for(const model of MODELS){
+    try{
+      const response=PROXY()
+        ?await fetch(PROXY(),{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify({model,body})})
+        :await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+model+':generateContent',{method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':getKey()},body:JSON.stringify(body)});
+      const data=await response.json();
+      if(!response.ok||data.error)throw new Error('Gemini '+(data.error?.code||response.status));
+      return JSON.parse(data.candidates[0].content.parts.map(p=>p.text||'').join(''));
+    }catch(e){failure=e}
+  }
+  throw failure;
 }
 function apply(cmd){
-  status('Aapne bola: "'+(cmd.heard||cmd.query||'')+'"');
   if(cmd.action==='search'){const q=String(cmd.query||cmd.heard||'');$('#universalSearchInput').value=q;runUniversalSearch(q);return}
   run(cmd);
 }
-// 16 kHz mono WAV: every phone records a different format, Gemini reads this one.
-async function toWav(blob){
-  const Ctx=window.AudioContext||window.webkitAudioContext,ctx=new Ctx();
-  const audio=await ctx.decodeAudioData(await blob.arrayBuffer());ctx.close();
-  const rate=16000,offline=new OfflineAudioContext(1,Math.ceil(audio.duration*rate),rate),src=offline.createBufferSource();
-  src.buffer=audio;src.connect(offline.destination);src.start();
-  const pcm=(await offline.startRendering()).getChannelData(0),view=new DataView(new ArrayBuffer(44+pcm.length*2));
-  const text=(at,s)=>{for(let i=0;i<s.length;i++)view.setUint8(at+i,s.charCodeAt(i))};
-  text(0,'RIFF');view.setUint32(4,36+pcm.length*2,true);text(8,'WAVEfmt ');view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
-  view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);text(36,'data');view.setUint32(40,pcm.length*2,true);
-  pcm.forEach((v,i)=>view.setInt16(44+i*2,Math.max(-1,Math.min(1,v))*32767,true));
-  let bin='';new Uint8Array(view.buffer).forEach(b=>bin+=String.fromCharCode(b));
-  return btoa(bin);
-}
-let recorder=null;
-async function recordForGemini(button){
-  if(recorder){recorder.stop();return}
-  let stream;
-  try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){status('Mic ki permission dijiye.');return}
-  const chunks=[],rec=new MediaRecorder(stream);recorder=rec;
-  const timer=setTimeout(()=>rec.state==='recording'&&rec.stop(),8000);
-  rec.ondataavailable=e=>chunks.push(e.data);
-  rec.onstop=async()=>{
-    clearTimeout(timer);recorder=null;button.classList.remove('listening');stream.getTracks().forEach(t=>t.stop());
+// Only used when the plain search finds nothing; if Gemini is unavailable the plain result stays.
+function askAboutNothingFound(text){
+  if(!aiOn())return;
+  setTimeout(async()=>{
+    if(filtered.length)return;
     status('AI samajh raha hai…');
-    try{apply(await askGemini({inlineData:{mimeType:'audio/wav',data:await toWav(new Blob(chunks,{type:rec.mimeType}))}}))}
-    catch(e){console.warn(e);status('AI se jawab nahi mila ('+e.message+'). Key aur internet check karein.')}
-  };
-  button.classList.add('listening');status('Boliye… khatam hone par mic dobara dabaiye');
-  rec.start();
+    try{apply(await askGemini({text}))}catch(e){console.warn(e);status('Kuch nahi mila. Part number ya naam dobara boliye.')}
+  },900);
 }
 
 /* ---------------- wiring ---------------- */
@@ -192,15 +193,22 @@ function bind(){
   if(!mic||!input)return;
   const ai=document.createElement('button');ai.type='button';ai.id='v340AiBtn';ai.className='v340-ai';ai.textContent='🤖 AI voice setting';ai.title='Gemini AI voice settings';
   ai.onclick=e=>{e.preventDefault();settings()};$('#voiceStatus').insertAdjacentElement('afterend',ai);mark();
-  const normal=mic.onclick;
-  mic.onclick=e=>{e.preventDefault();if(getKey()&&window.MediaRecorder&&navigator.mediaDevices)recordForGemini(mic);else normal&&normal.call(mic,e)};
-  input.addEventListener('keydown',async e=>{
+  if(/[?&]ai=1/.test(location.search))document.documentElement.classList.add('v340-owner');
+  input.addEventListener('keydown',e=>{
     if(e.key!=='Enter'||!input.value.trim())return;
     const text=input.value.trim(),cmd=parse(text);
-    if(cmd){e.preventDefault();run(cmd);return}
-    if(getKey()&&text.split(/\s+/).length>2){status('AI samajh raha hai…');try{apply(await askGemini({text}))}catch(err){status('AI se jawab nahi mila.')}}
+    if(cmd){e.preventDefault();run(cmd)}else askAboutNothingFound(text);
   });
 }
-window.RAJ_ASSIST={parse,run,handle:heard=>{const cmd=parse(heard);if(!cmd)return false;run(cmd);return true}};
+function handle(heard){
+  const list=(Array.isArray(heard)?heard:[heard]).filter(Boolean);
+  // any of the microphone's guesses may hold the command
+  const cmds=list.map(parse).filter(Boolean);
+  const cmd=cmds.find(x=>x.brand||x.index||x.query)||cmds[0];
+  if(cmd){run(cmd);return true}
+  askAboutNothingFound(list[0]||'');
+  return false;
+}
+window.RAJ_ASSIST={parse,run,handle};
 if(document.readyState==='complete')setTimeout(bind,0);else window.addEventListener('load',()=>setTimeout(bind,0),{once:true});
 })();

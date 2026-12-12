@@ -11,3 +11,6 @@ html body .v103-check-row.is-on span{color:#fff!important}
 .v330-side{display:none;justify-content:center;gap:14px;padding:8px}
 .v330-side.show{display:flex}
 html body .v330-side button{min-width:120px;padding:9px 18px;border-radius:999px;border:2px solid #0965c4!important;background:#0965c4!important;color:#fff!important;font-weight:900;cursor:pointer;touch-action:manipulation}
+/* dropdown names: black and a little bold */
+html body .v103-multi-wrap .v103-multi-panel .v103-check-row,html body .v103-multi-wrap .v103-multi-panel .v103-check-row span{color:#000!important;font-weight:600!important;font-size:14.5px!important;font-family:"Segoe UI",Roboto,Arial,sans-serif!important}
+html body .v103-multi-wrap .v103-multi-panel .v103-check-row.is-on,html body .v103-multi-wrap .v103-multi-panel .v103-check-row.is-on span{color:#fff!important}

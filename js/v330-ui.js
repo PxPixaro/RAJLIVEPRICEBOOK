@@ -23,7 +23,7 @@ nav.addEventListener('click',e=>{
    Plus left / right buttons under the table when it is wider than the screen. */
 (function(){
 'use strict';
-const HIDE=new Set(['CROSSREFERNCENO','COMPANYPARTNUMBER','RELATEDCODE']);
+const HIDE=new Set(['CROSSREFERNCENO','COMPANYPARTNUMBER','RELATEDCODE','STATUSNOTE']);
 const isRki=row=>String(getField(row,'GROUP')).trim().toUpperCase()==='RKI';
 function install(){
   const base=render;
@@ -48,4 +48,10 @@ function install(){
 }
 // after the other scripts have finished replacing render()
 if(document.readyState==='complete')setTimeout(install,0);else window.addEventListener('load',()=>setTimeout(install,0),{once:true});
+})();
+
+/* The year in the heading and footer follows the calendar. */
+(function(){
+  const year=String(new Date().getFullYear());
+  document.querySelectorAll('.badge, footer').forEach(el=>el.childNodes.forEach(n=>{if(n.nodeType===3)n.nodeValue=n.nodeValue.replace(/20\d\d(?= LIVE PRICE)|(?<=© )20\d\d/,year)}));
 })();

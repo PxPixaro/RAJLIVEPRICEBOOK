@@ -1,0 +1,13 @@
+Gemini key ko chhupakar rakhne ka tarika (sab customers ke liye AI)
+
+1. script.google.com kholiye > New project.
+2. tools/gemini-proxy.gs ka poora code wahan paste karke Save kijiye.
+3. Left me Project Settings (gear) > Script Properties > Add property:
+      Name:  GEMINI_API_KEY
+      Value: apni Gemini key
+4. Deploy > New deployment > type: Web app
+      Execute as: Me        Who has access: Anyone
+5. Jo "Web app URL" mile (.../exec), use js/v340-config.js me daaliye:
+      window.RAJ_AI_PROXY_URL='https://script.google.com/macros/s/....../exec';
+
+Key sirf aapke Google account me rahegi. Website ki kisi file me key mat likhiye.
