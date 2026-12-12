@@ -2137,9 +2137,10 @@ function buildGroupIndexPages(productPages){
 }
 
 // RKI price list: big CODE / PRODUCT NAME / price columns, small spec columns.
-// Cross reference and company part number are left out of the PDF.
-const RKI_PDF_HIDE=['CROSSREFERNCENO','CROSSREFERENCENO','COMPANYPARTNUMBER'];
-const RKI_PDF_COLS={CODE:[52,['CODE'],7],UNIT:[21,['UNIT'],6],GST:[20,['GST'],6],RATE:[29,['RATE'],6.5],MRP:[29,['MRP'],6.5],
+// Company part number is left out; related code and status note print under the product name.
+// The page is landscape so the reference columns stay readable.
+const RKI_PDF_HIDE=['COMPANYPARTNUMBER','RELATEDCODE','STATUSNOTE'];
+const RKI_PDF_COLS={OEPARTNO:[82,['O.E.M REF.'],6],CROSSREFERNCENO:[72,['CROSS REF.'],6],VARIANT:[42,['VARIANT'],5],CODE:[56,['CODE'],7],UNIT:[21,['UNIT'],6],GST:[20,['GST'],6],RATE:[29,['RATE'],6.5],MRP:[29,['MRP'],6.5],
   'STDPKG':[19,['STD','PKG'],5],'PKGSIZE':[17,['PKG'],5],DIA:[27,['DIA'],5],SPLINES:[22,['SPL'],5],HOLE:[19,['HOLE'],4.8],FR:[22,['F/R'],5],
   SIZE:[29,['SIZE'],5],SIZEMM:[23,['MM'],5],SIZEINCH:[22,['INCH'],5],NOOFTEETH:[22,['TEETH'],4.8]};
 const rkiKey=column=>String(keyOf(column)).replace(/[^A-Z0-9]/g,'');
@@ -2194,7 +2195,10 @@ function fastPdfPages(){
       .filter((field,index,array)=>field&&array.findIndex(x=>compactFieldKey(x)===compactFieldKey(field))===index);
     const gr=sortRowsByFields(sourceRows.slice(),hierarchyFields);
     const rki=indexGroupKey(group)==='RKI';
+    const W=rki?842:595,H=rki?595:842;
     const cols=visibleColumnsForRows(gr).filter(c=>!rki||!RKI_PDF_HIDE.includes(rkiKey(c))),usable=W-margin*2;
+    // reference columns go after the size/spec columns
+    if(rki){const last=['OEPARTNO','CROSSREFERNCENO','VARIANT'];cols.sort((a,b)=>last.indexOf(rkiKey(a))-last.indexOf(rkiKey(b)))}
     // V141 performance: every PDF is A4 portrait here, so do NOT run the old browser-print
     // weight calculator first. V140 was scanning every row/column twice before page building.
     const widths=rki?rkiPdfWidths(cols,usable):adminPortraitColumnWidths(cols,gr,usable);
@@ -2305,9 +2309,12 @@ function fastPdfPages(){
         // V139: never cut Product Name. Use the extra donated width first, then wrap all
         // remaining text and grow the row instead of shrinking it to unreadable size.
         if(rki){
-          if(key==='PRODUCT NAME')return v139WrapAllText(value,widths[i],7.8);
+          if(key==='PRODUCT NAME'){
+            const related=clean(getField(r,'RELATED CODE')),note=clean(getField(r,'STATUS / NOTE'));
+            return v139WrapAllText(value+(related?'  | Related: '+related:'')+(note?'  | NOTE: '+note:''),widths[i],7.8);
+          }
           const spec=String(value).replace(/\u00d7/g,' x ');
-          return rkiBig(rkiKey(col))?[pdfAscii(value)]:v139WrapAllText(spec,widths[i]+1,5.8);
+          return rkiBig(rkiKey(col))?[pdfAscii(value)]:v139WrapAllText(spec,['OEPARTNO','CROSSREFERNCENO'].includes(rkiKey(col))?widths[i]-6:widths[i]+1,5.8);
         }
         if(key==='PRODUCT NAME')return v139WrapAllText(value,widths[i],7.1);
         return pdfWrapText(value,widths[i],7.5,2);
