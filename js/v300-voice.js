@@ -126,6 +126,17 @@ function joinPieces(results){
 }
 
 let active=null;
+// The phone's recogniser mangles Hindi words when set to English, so phones listen in Hindi
+// unless the person picks English with the button under the search box.
+const LANG_KEY='raj_voice_lang';
+const voiceLang=()=>{let v='';try{v=localStorage.getItem(LANG_KEY)||''}catch(e){}return v||(PHONE?'hi-IN':'en-IN')};
+function langButton(){
+  if(!PHONE||$('#v300Lang'))return;
+  const b=document.createElement('button');b.type='button';b.id='v300Lang';b.className='v300-lang';
+  const show=()=>{b.textContent=voiceLang()==='hi-IN'?'🎤 बोली: हिंदी (बदलें)':'🎤 Voice: English (change)'};
+  b.onclick=e=>{e.preventDefault();try{localStorage.setItem(LANG_KEY,voiceLang()==='hi-IN'?'en-IN':'hi-IN')}catch(err){}show()};
+  show();$('#voiceStatus').insertAdjacentElement('afterend',b);
+}
 function listen(){
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   const button=$('#voiceSearchBtn'),status=$('#voiceStatus'),input=$('#universalSearchInput');
@@ -133,7 +144,8 @@ function listen(){
   if(active){active.stop();return}
   const rec=new Recognition();active=rec;
   // Phone mic closes at the first small pause, so keep it open and stop it ourselves.
-  rec.lang='en-IN';rec.maxAlternatives=8;rec.interimResults=true;rec.continuous=PHONE;
+  // one sentence per tap: keeping the phone mic open made Android abort and repeat words
+  rec.lang=voiceLang();rec.maxAlternatives=8;rec.interimResults=true;rec.continuous=false;
   button.classList.add('listening');suggestions([]);
   status.textContent='Sun raha hoon… part number ek-ek akshar boliye, jaise "K X 5 2 5"';
   let results=[],done=false,failed=false,timer=0;
@@ -155,12 +167,13 @@ function listen(){
     const result=results[results.length-1];
     if(PHONE){
       status.textContent='Sun raha hoon: '+joinPieces(results)[0];
-      wait(PAUSE_MS);
+      if(result.isFinal)finish();else wait(PAUSE_MS*2);
     }else if(!result.isFinal)status.textContent='Sun raha hoon: '+result[0].transcript;
     else finish();
   };
   rec.onerror=e=>{
-    if(done||(results.length&&e.error==='no-speech'))return;
+    if(done||(results.length&&(e.error==='no-speech'||e.error==='aborted')))return;
+    if(e.error==='aborted'){status.textContent='Mic band ho gaya, dobara dabaiye.';failed=true;return}
     failed=true;
     const why={'not-allowed':'Mic ki permission dijiye.','no-speech':'Awaaz nahi aayi, dobara mic dabaiye.','network':'Voice search ke liye internet chahiye.'}[e.error];
     status.textContent=why||('Voice error: '+e.error);
@@ -170,6 +183,7 @@ function listen(){
   if(PHONE)wait(8000);
 }
 function bind(){
+  langButton();
   const button=$('#voiceSearchBtn');
   if(button){button.onclick=e=>{e.preventDefault();listen()};button.title='Bolkar search karein'}
   $('#universalSearchInput')?.addEventListener('input',e=>{if(e.isTrusted)suggestions([])});

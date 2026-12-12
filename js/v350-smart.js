@@ -17,7 +17,7 @@ const SAID={'वाटर':'WATER','वॉटर':'WATER','पंप':'PUMP','�
  'थ्रेड':'THREAD','थ्रेट':'THREAD','लॉकर':'LOCKER','लोकर':'LOCKER','LOKAR':'LOCKER','LOKER':'LOCKER','क्लच':'CLUTCH','ब्रेक':'BRAKE','बेल्ट':'BELT','बेयरिंग':'BEARING','बियरिंग':'BEARING',
  'फिल्टर':'FILTER','फ़िल्टर':'FILTER','ऑयल':'OIL','आयल':'OIL','सील':'SEAL','प्लेट':'PLATE','कॉइल':'COIL','क्रॉस':'CROSS','पैड':'PAD','डिस्क':'DISC','शू':'SHOE','केबल':'CABLE','होज़':'HOSE','होज':'HOSE',
  'ट्रैक्टर':'TRACTOR','कार':'CAR','सेगमेंट':'SEGMENT','कैटेगरी':'CATEGORY','ब्रांड':'BRAND','ग्रुप':'GROUP','एचसीवी':'HCV','एलसीवी':'LCV'};
-const BRAND_ALIAS={MEKO:['MIKO','MIKKO','MICO','MECO','MEECO','MIIKO','MI KO','ME KO','MEKKO'],FENNER:['FENAR','PHENNER','FENER'],Aayub:['AYUB','AYYUB','AYUBH']};
+const BRAND_ALIAS={MEKO:['MIKO','MIKKO','MICO','MECO','MEECO','MIIKO','MI KO','ME KO','MEKKO'],FENNER:['FENAR','PHENNER','FENER'],Aayub:['AYUB','AYYUB','AYUBH','AYOOB','AYUP','AYUG','YUG','YUB','AIYUB']};
 // words that only ask for something
 const FILLER=new Set(('MUJHE MUZE MUJE MERA MERE KO KA KI KE HAI HE NA VAHAN WAHAN PER PAR PE ME MEIN MAIN JO AUR OR SE TAK BHI TO YE VO WO IS US EK KUCH SAB SARA SARE SAARE '+
  'DO DE DIJIYE DIKHAO DIKHA DIKHADO DIKHAIYE BATAO BATA BATAIYE CHAHIYE CHAIYE DEKHNA DEKHNI DEKHO LAO LA KAR KARO KARKE KARDO SELECT FILTER OPEN SHOW ME MY THE OF FOR AND ALL ONLY SIRF KEVAL PLEASE '+
@@ -94,7 +94,7 @@ function find(q){
     let score=0;for(const n of needles)if(d.blobs[i].includes(' '+n))score++;
     if(score>best){best=score;hits=[i]}else if(score&&score===best)hits.push(i);
   }
-  if(best<Math.ceil(needles.length/2))hits=[];
+  if(best<Math.ceil(needles.length/2))hits=q.brand&&!best?pool:[];
   return {rows:hits.map(i=>allData[i]),matched:best};
 }
 // The sentence result stays until the person changes a filter or the search box,

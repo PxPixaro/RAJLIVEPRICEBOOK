@@ -55,7 +55,7 @@ function parse(spoken){
   const raw=String(spoken||'').trim();
   const code=window.RAJ_V300_VOICE?window.RAJ_V300_VOICE.asPartNumber(raw):raw;
   const both=raw+' '+code;
-  const brand=findBrand(code)||findBrand(raw);
+  const brand=findBrand(code)||findBrand(raw)||(window.RAJ_SMART?window.RAJ_SMART.understand(raw).brand:'');
   if(WORDS.catalog.test(both))return {action:'catalog',brand};
   if(WORDS.index.test(both))return {action:WORDS.price.test(both)?'indexbook':'index',index:findIndexTag(raw)||findIndexTag(code)};
   if(WORDS.price.test(both)){

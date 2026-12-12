@@ -6,3 +6,4 @@
   html body #priceTable td{font-size:15px}
   html body .v103-multi-wrap .v103-multi-panel .v103-check-row,html body .v103-multi-wrap .v103-multi-panel .v103-check-row span{font-size:16px!important;font-weight:600!important}
 }
+.v300-lang{margin:6px 0 0;padding:6px 14px;border-radius:999px;border:2px solid #0965c4;background:#fff;color:#0965c4;font-weight:700;font-size:13px;cursor:pointer}
