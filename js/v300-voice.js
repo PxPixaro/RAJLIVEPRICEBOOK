@@ -143,6 +143,7 @@ function listen(){
     const heard=PHONE?joinPieces(results):results.length?Array.from(results[results.length-1],a=>a.transcript.trim()).filter(Boolean):[];
     if(!heard.length)return;
     done=true;
+    if(window.RAJ_ASSIST&&window.RAJ_ASSIST.handle(heard[0])){status.textContent='Aapne bola: "'+heard[0]+'"';return}
     const pick=best(heard);
     input.value=pick.text;
     runUniversalSearch(pick.text);

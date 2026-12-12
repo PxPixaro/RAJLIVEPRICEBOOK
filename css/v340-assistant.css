@@ -1,0 +1,9 @@
+html body #v340AiBtn{display:inline-block!important;width:auto!important;min-width:0!important;height:auto!important;margin:6px 0 0!important;padding:5px 12px!important;border-radius:999px!important;border:2px solid #0965c4!important;background:#fff!important;color:#0965c4!important;font:800 12px/1.4 "Segoe UI",sans-serif!important;box-shadow:none!important;cursor:pointer}
+html body #v340AiBtn.on{background:#0965c4!important;color:#fff!important}
+.v340-box{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:31000;width:min(92vw,360px);background:#fff;border:2px solid #0965c4;border-radius:14px;box-shadow:0 14px 40px #0006;padding:14px 16px;display:flex;flex-direction:column;gap:8px;color:#06245a}
+.v340-box b{font-size:16px;padding-right:28px}
+.v340-box span{font-size:13px;color:#51647c}
+.v340-box input{padding:9px;border:1px solid #8fb9e5;border-radius:8px;font-size:15px}
+.v340-box div{display:flex;gap:8px;flex-wrap:wrap}
+.v340-box a,.v340-box div button{flex:1;text-align:center;padding:10px;border-radius:9px;background:#0965c4;color:#fff;font-weight:800;text-decoration:none;border:0;cursor:pointer}
+.v340-box .v340-x{position:absolute;right:8px;top:8px;width:28px;height:28px;border:0;border-radius:8px;background:#e11d2e;color:#fff;font-size:18px;line-height:1;cursor:pointer}
