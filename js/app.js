@@ -2123,6 +2123,20 @@ function buildGroupIndexPages(productPages){
   return pages;
 }
 
+// RKI price list: big CODE / PRODUCT NAME / price columns, small spec columns.
+// Cross reference and company part number are left out of the PDF.
+const RKI_PDF_HIDE=['CROSSREFERNCENO','CROSSREFERENCENO','COMPANYPARTNUMBER'];
+const RKI_PDF_COLS={CODE:[52,['CODE'],7],UNIT:[21,['UNIT'],6],GST:[20,['GST'],6],RATE:[29,['RATE'],6.5],MRP:[29,['MRP'],6.5],
+  'STDPKG':[19,['STD','PKG'],5],'PKGSIZE':[17,['PKG'],5],DIA:[27,['DIA'],5],SPLINES:[22,['SPL'],5],HOLE:[19,['HOLE'],4.8],FR:[22,['F/R'],5],
+  SIZE:[29,['SIZE'],5],SIZEMM:[23,['MM'],5],SIZEINCH:[22,['INCH'],5],NOOFTEETH:[22,['TEETH'],4.8]};
+const rkiKey=column=>String(keyOf(column)).replace(/[^A-Z0-9]/g,'');
+const rkiBig=key=>['CODE','PRODUCTNAME','UNIT','GST','RATE','MRP'].includes(key);
+function rkiPdfWidths(cols,usable){
+  const widths=cols.map(c=>rkiKey(c)==='PRODUCTNAME'?0:(RKI_PDF_COLS[rkiKey(c)]||[30])[0]);
+  const rest=usable-widths.reduce((a,b)=>a+b,0);
+  return widths.map(w=>w||rest);
+}
+
 function fastPdfPages(){
   // V90: every customer and admin PDF uses the same A4 portrait layout.
   // BF visibility remains Pixaro-admin-only.
@@ -2166,10 +2180,11 @@ function fastPdfPages(){
       .map(resolveViewByField)
       .filter((field,index,array)=>field&&array.findIndex(x=>compactFieldKey(x)===compactFieldKey(field))===index);
     const gr=sortRowsByFields(sourceRows.slice(),hierarchyFields);
-    const cols=visibleColumnsForRows(gr),usable=W-margin*2;
+    const rki=indexGroupKey(group)==='RKI';
+    const cols=visibleColumnsForRows(gr).filter(c=>!rki||!RKI_PDF_HIDE.includes(rkiKey(c))),usable=W-margin*2;
     // V141 performance: every PDF is A4 portrait here, so do NOT run the old browser-print
     // weight calculator first. V140 was scanning every row/column twice before page building.
-    const widths=adminPortraitColumnWidths(cols,gr,usable);
+    const widths=rki?rkiPdfWidths(cols,usable):adminPortraitColumnWidths(cols,gr,usable);
     const headerH=adminPortrait?19:rowH;
     let page=null,y=0,serial=0,lastPath=[];
 
@@ -2177,7 +2192,12 @@ function fastPdfPages(){
       let x=margin;
       page.cmd.push(`${rgb(14,51,126)} rg ${margin} ${H-y-headerH} ${W-margin*2} ${headerH} re f`);
       for(let i=0;i<cols.length;i++){
-        if(adminPortrait){
+        if(rki){
+          const key=rkiKey(cols[i]);
+          const [,lines,size]=key==='PRODUCTNAME'?[0,['PRODUCT NAME'],7.5]:(RKI_PDF_COLS[key]||[0,[keyOf(cols[i])],5]);
+          const label=isNetSection&&key==='RATE'?['NET','RATE']:lines;
+          label.forEach((line,li)=>page.cmd.push(`BT /F2 ${size} Tf 1 1 1 rg ${x+2} ${H-y-8.5-li*7} Td (${esc(line)}) Tj ET`));
+        }else if(adminPortrait){
           const headerLabel=isNetSection&&keyOf(cols[i])==='RATE'?'NET RATE':cols[i];
           const lines=adminPdfHeaderLines(headerLabel,widths[i]);
           lines.forEach((line,lineIndex)=>page.cmd.push(`BT /F2 7.5 Tf 1 1 1 rg ${x+2} ${H-y-8.5-lineIndex*7.8} Td (${esc(line)}) Tj ET`));
@@ -2271,11 +2291,16 @@ function fastPdfPages(){
         const key=keyOf(col),value=displayFieldValue(r,col);
         // V139: never cut Product Name. Use the extra donated width first, then wrap all
         // remaining text and grow the row instead of shrinking it to unreadable size.
+        if(rki){
+          if(key==='PRODUCT NAME')return v139WrapAllText(value,widths[i],7.8);
+          const spec=String(value).replace(/\u00d7/g,' x ');
+          return rkiBig(rkiKey(col))?[pdfAscii(value)]:v139WrapAllText(spec,widths[i]+1,5.8);
+        }
         if(key==='PRODUCT NAME')return v139WrapAllText(value,widths[i],7.1);
         return pdfWrapText(value,widths[i],7.5,2);
       }):[];
       const productLines=adminPortrait?Math.max(1,...cols.map((c,i)=>keyOf(c)==='PRODUCT NAME'?(wrapped[i]?.length||1):1)):1;
-      const currentRowH=adminPortrait?Math.max(rowH,5.2+productLines*7.6):rowH;
+      const currentRowH=rki?Math.max(17,6+Math.max(productLines*8.6,...wrapped.map((l,i)=>keyOf(cols[i])==='PRODUCT NAME'?0:l.length*6.6))):adminPortrait?Math.max(rowH,5.2+productLines*7.6):rowH;
 
       // Reserve the changed hierarchy bands AND the first data row as one atomic block.
       // If they do not fit together, move the complete current hierarchy to the next page.
@@ -2301,7 +2326,16 @@ function fastPdfPages(){
       const rowBase=H-y-(currentRowH/2)-2.6;
       for(let i=0;i<cols.length;i++){
         const key=keyOf(cols[i]),val=displayFieldValue(r,cols[i]),isPrice=/^(RATE|MRP)$/i.test(cols[i]);
-        if(adminPortrait){
+        if(rki){
+          const k=rkiKey(cols[i]),name=k==='PRODUCTNAME',big=rkiBig(k);
+          const bold=isPrice||k==='CODE';
+          const lines=wrapped[i]||['']; // already escaped for the PDF
+          const gap=name?8.6:6.6,first=rowBase+(lines.length-1)*gap/2;
+          lines.forEach((line,li)=>{
+            const size=name?7.8:big?v152UniversalFitFont(line,widths[i]+(k==='CODE'?3:5),k==='CODE'?8.4:7.6,3,bold):5.8;
+            page.cmd.push(`BT /${bold?'F2':'F1'} ${size.toFixed(2)} Tf ${isPrice?'0.02 0.34 0.72':'0 0 0'} rg ${x+2} ${(first-li*gap).toFixed(2)} Td (${line}) Tj ET`);
+          });
+        }else if(adminPortrait){
           if(key==='PRODUCT NAME'){
             const lines=wrapped[i]||[''];
             const size=7.1,lineGap=7.6;
