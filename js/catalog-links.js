@@ -81,6 +81,7 @@ window.CATALOG_LINKS = {
   "REFEX": "",
   "REMSONS": "",
   "REOX": "",
+  "RKI": "",
   "RM": "",
   "RNF": "",
   "ROSE": "",
