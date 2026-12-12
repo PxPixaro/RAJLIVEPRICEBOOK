@@ -94,7 +94,12 @@ const brandRows=b=>allData.filter(r=>norm(clean(getField(r,'GROUP')).replace(/\s
 
 async function run(cmd){
   const wantsBrand=cmd.action==='catalog'||cmd.action==='pricelist';
-  const brand=wantsBrand?(brands().find(b=>norm(b)===norm(cmd.brand))||''):'';
+  let brand=wantsBrand?(brands().find(b=>norm(b)===norm(cmd.brand))||''):'';
+  if(wantsBrand&&!brand){
+    const chosen=v103MultiValues('groupFilter');
+    if(chosen.length===1)brand=brands().find(b=>norm(b)===norm(chosen[0]))||'';
+    else if(cmd.action==='pricelist'){downloadSelectedPriceList();return}
+  }
   if(wantsBrand&&!brand){panel('Kaunsa brand?','Brand ka naam bhi boliye, jaise "RKI ka catalog".');return}
   try{
     if(brand){
@@ -158,7 +163,10 @@ async function askGemini(part){
   throw failure;
 }
 function apply(cmd){
-  if(cmd.action==='search'){const q=String(cmd.query||cmd.heard||'');$('#universalSearchInput').value=q;runUniversalSearch(q);return}
+  if(cmd.action==='search'){
+    const q=String(cmd.query||cmd.heard||'');
+    if(window.RAJ_SMART&&window.RAJ_SMART.run([cmd.brand,q].filter(Boolean).join(' ')))return;
+    $('#universalSearchInput').value=q;runUniversalSearch(q);return}
   run(cmd);
 }
 // Only used when the plain search finds nothing; if Gemini is unavailable the plain result stays.
@@ -197,7 +205,9 @@ function bind(){
   input.addEventListener('keydown',e=>{
     if(e.key!=='Enter'||!input.value.trim())return;
     const text=input.value.trim(),cmd=parse(text);
-    if(cmd){e.preventDefault();run(cmd)}else askAboutNothingFound(text);
+    if(cmd){e.preventDefault();run(cmd)}
+    else if(window.RAJ_SMART&&window.RAJ_SMART.run(text))e.preventDefault();
+    else askAboutNothingFound(text);
   });
 }
 function handle(heard){
@@ -206,6 +216,7 @@ function handle(heard){
   const cmds=list.map(parse).filter(Boolean);
   const cmd=cmds.find(x=>x.brand||x.index||x.query)||cmds[0];
   if(cmd){run(cmd);return true}
+  if(window.RAJ_SMART&&list.some(t=>window.RAJ_SMART.run(t)))return true;
   askAboutNothingFound(list[0]||'');
   return false;
 }

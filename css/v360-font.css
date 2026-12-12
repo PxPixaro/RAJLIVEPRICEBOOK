@@ -1,0 +1,8 @@
+/* Rajdhani everywhere on screen (the PDFs keep their own font) */
+@media screen{
+  html body,html body *:not(svg):not(path){font-family:"Rajdhani","Segoe UI",Roboto,Arial,sans-serif!important;letter-spacing:.01em}
+  html body{font-weight:600}
+  html body #priceTable td,html body #priceTable th{font-weight:600}
+  html body #priceTable td{font-size:15px}
+  html body .v103-multi-wrap .v103-multi-panel .v103-check-row,html body .v103-multi-wrap .v103-multi-panel .v103-check-row span{font-size:16px!important;font-weight:600!important}
+}
