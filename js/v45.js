@@ -1,4 +1,4 @@
-/* RAJ LIVE PRICEBOOK V102
+/* RAJ LIVE PRICEBOOK V102 + WhatsApp enquiry integration preparation
    New-product filter, cross-reference-ready search, cart/order, customer login hook,
    offer posters, vehicle API hook, image-search API hook and live ERP API hook. */
 (function(){
@@ -165,7 +165,7 @@ function v115MobileDetailsMarkup(row){
 gridProductRow=function(row,serial){
   const idx=rowSourceIndex(row); 
   return '<tr class="v115-product-row"><td class="index-col">'+serial+'</td>'+visibleColumns.map(column=>{const key=keyOf(column),value=typeof displayFieldValue==='function'?displayFieldValue(row,column):field(row,column),part=key==='CODE',price=key==='RATE'||key==='MRP',left=part||key==='PRODUCT NAME',cls=[part?'part-code':'',price?'price-value':'',left?'cell-left':'cell-right'].filter(Boolean).join(' ');return '<td class="'+cls+'" data-col="'+escAttr(key)+'">'+escapeHtml(value)+'</td>'}).join('')+
-  '<td class="image-col"><div class="v46-image-order-line">'+v83ThumbMarkup(row,idx)+v115MobileDetailsMarkup(row)+'</div></td></tr>';
+  '<td class="image-col"><div class="v46-image-order-line">'+v83ThumbMarkup(row,idx)+rajProductEnquiryMarkup(row)+v115MobileDetailsMarkup(row)+'</div></td></tr>';
 };
 
 function loadCart(){try{V45.cart=JSON.parse(localStorage.getItem('rajCartV45')||'[]');if(!Array.isArray(V45.cart))V45.cart=[]}catch(e){V45.cart=[]}updateCartBadge()}
@@ -179,7 +179,7 @@ function customerText(){return V45.customer?V45.customer.name+' · '+V45.custome
 function openCart(){
   const rows=V45.cart.map((x,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+escapeHtml(x.group)+'</b><br>'+escapeHtml(x.code)+'</td><td>'+escapeHtml(x.description)+'</td><td><div class="v45-product-actions"><button class="v45-qbtn" data-cart-act="minus" data-key="'+escAttr(x.key)+'">−</button><input class="v45-cart-qty" data-key="'+escAttr(x.key)+'" type="number" min="1" value="'+x.qty+'"><button class="v45-qbtn" data-cart-act="plus" data-key="'+escAttr(x.key)+'">+</button></div></td><td><input class="v45-cart-remark" data-key="'+escAttr(x.key)+'" value="'+escAttr(x.remark||'')+'" placeholder="Item remark"></td><td><button class="v45-danger" data-cart-act="delete" data-key="'+escAttr(x.key)+'">Delete</button></td></tr>').join('');
   const total=V45.cart.reduce((s,x)=>s+(Number(x.qty)||0),0);
-  drawer('<section class="v45-panel"><h2>Order Cart</h2><p class="v45-sub">Customer: <b>'+escapeHtml(customerText())+'</b>. Price totals intentionally not shown; only quantity summary is calculated.</p>'+(V45.cart.length?'<div style="overflow:auto"><table class="v45-cart-table"><thead><tr><th>#</th><th>Brand / Part No.</th><th>Description</th><th>Qty</th><th>Item Remark</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="v45-cart-summary"><span>Products: '+V45.cart.length+'</span><span>Total Quantity: '+total+'</span></div><label class="v45-field"><span>Main Note / Remark</span><textarea id="v45OrderNote" placeholder="Special instruction for complete order"></textarea></label><div class="v45-actions v53-order-actions"><button id="v53ExcelOrderBtn" class="v45-primary v53-excel-order-btn">📤 Share Excel Order</button><button id="v45ClearCart" class="v45-danger">Clear Cart</button></div><p class="v53-order-hint">Mobile par Share dabate hi phone ka Share Sheet khulega. WhatsApp select karke Excel order RAJ Agencies ko share karein. Share successful hone par cart automatically clear ho jayega. Desktop/unsupported browser me Excel download hoga.</p>':'<div class="v45-empty">Your cart is empty. Add products using the + / quantity controls in the price book.</div>')+'</section>');
+  drawer('<section class="v45-panel"><h2>Order Cart</h2><p class="v45-sub">Customer: <b>'+escapeHtml(customerText())+'</b>. Price totals intentionally not shown; only quantity summary is calculated.</p>'+(V45.cart.length?'<div style="overflow:auto"><table class="v45-cart-table"><thead><tr><th>#</th><th>Brand / Part No.</th><th>Description</th><th>Qty</th><th>Item Remark</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="v45-cart-summary"><span>Products: '+V45.cart.length+'</span><span>Total Quantity: '+total+'</span></div><label class="v45-field"><span>Main Note / Remark</span><textarea id="v45OrderNote" placeholder="Special instruction for complete order"></textarea></label><div class="v45-actions v53-order-actions"><button id="v53ExcelOrderBtn" class="v45-primary v53-excel-order-btn">📤 Share Excel Order</button><button id="rajWaCartEnquiryBtn" type="button" class="v45-primary" style="background:#16834b;color:#fff;">WhatsApp Enquiry</button><button id="v45ClearCart" class="v45-danger">Clear Cart</button></div><p class="v53-order-hint">Mobile par Share dabate hi phone ka Share Sheet khulega. WhatsApp select karke Excel order RAJ Agencies ko share karein. Share successful hone par cart automatically clear ho jayega. Desktop/unsupported browser me Excel download hoga.</p>':'<div class="v45-empty">Your cart is empty. Add products using the + / quantity controls in the price book.</div>')+'</section>');
   bindCartDrawer();
 }
 function bindCartDrawer(){
@@ -187,6 +187,7 @@ function bindCartDrawer(){
   q('#v45DrawerContent').onchange=e=>{if(e.target.matches('.v45-cart-qty')){const it=V45.cart.find(x=>x.key===e.target.dataset.key);if(it){it.qty=Math.max(1,Math.floor(Number(e.target.value)||1));saveCart()}}if(e.target.matches('.v45-cart-remark')){const it=V45.cart.find(x=>x.key===e.target.dataset.key);if(it){it.remark=e.target.value;saveCart()}}};
   q('#v45ClearCart')?.addEventListener('click',()=>{if(confirm('Clear complete cart?')){V45.cart=[];saveCart();openCart()}});
   q('#v53ExcelOrderBtn')?.addEventListener('click',shareOrDownloadExcelOrder);
+  q('#rajWaCartEnquiryBtn')?.addEventListener('click',openRajCartWhatsAppEnquiry);
 }
 
 
@@ -416,12 +417,49 @@ function downloadOrderBlob(blob,name){
   a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
   setTimeout(()=>URL.revokeObjectURL(url),5000);
 }
+// WSent integration preparation: public click-to-chat only. Never place a Bearer Token here.
 const RAJ_ORDER_WHATSAPP='917046533330';
+function rajWhatsAppNumber(){
+  const configured=String(CFG.ORDER_WHATSAPP||'').replace(/[\s()+-]/g,'');
+  return /^[1-9]\d{7,14}$/.test(configured)?configured:RAJ_ORDER_WHATSAPP;
+}
+function rajWhatsAppLink(message){
+  return 'https://wa.me/'+rajWhatsAppNumber()+'?text='+encodeURIComponent(message);
+}
+function rajProductEnquiryMarkup(row){
+  const code=partCode(row);if(!code)return '';
+  const message=['Hello RAJ AGENCIES, please confirm price and availability.',
+    'Part Number: '+code,'Brand / Group: '+group(row),'Product: '+desc(row),
+    'Quantity: ','Source: RAJ LIVE PRICEBOOK'].join('\n');
+  return '<a class="raj-wa-product-enquiry" href="'+escAttr(rajWhatsAppLink(message))+'" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp enquiry for '+escAttr(code)+'" style="display:inline-flex;align-items:center;justify-content:center;padding:6px 8px;border:1px solid #16834b;border-radius:6px;color:#126c3e;background:#fff;font-size:11px;font-weight:600;text-decoration:none;white-space:nowrap;">WA Enquiry</a>';
+}
+function rajCartEnquiryMessage(items,note){
+  return ['Hello RAJ AGENCIES, please confirm price and availability for these items.',
+    ...items.map((x,i)=>(i+1)+'. '+[x.group,x.code,x.description].filter(Boolean).join(' | ')+' | Qty: '+x.qty+' '+(x.unit||'PCS')+(x.remark?' | Remark: '+x.remark:'')),
+    ...(note?['Order note: '+note]:[]),'Source: RAJ LIVE PRICEBOOK'].join('\n');
+}
+function openRajCartWhatsAppEnquiry(){
+  if(!V45.cart.length)return;
+  // Read any quantity/remark still being edited, without clearing the cart.
+  const content=q('#v45DrawerContent');
+  const qtyInputs=[...(content?.querySelectorAll('.v45-cart-qty')||[])];
+  const remarkInputs=[...(content?.querySelectorAll('.v45-cart-remark')||[])];
+  const items=V45.cart.map(x=>{
+    const qty=qtyInputs.find(el=>el.dataset.key===x.key);
+    const remark=remarkInputs.find(el=>el.dataset.key===x.key);
+    return {...x,qty:Math.max(1,Math.floor(Number(qty?.value??x.qty)||1)),remark:remark?.value??x.remark};
+  });
+  const link=rajWhatsAppLink(rajCartEnquiryMessage(items,orderNote()));
+  if(link.length>7000){notify('Too many items for a WhatsApp text link. Please use Share Excel Order.');return;}
+  const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener noreferrer';
+  document.body.appendChild(a);a.click();a.remove();
+  // Opening a chat does not confirm delivery or create an order. Keep the cart intact.
+}
 function openRajWhatsAppAfterDownload(){
   try{
     const msg=encodeURIComponent('RAJ Agencies Customer Order Excel ready hai. Kripya downloaded Excel file is chat me attach karke send karein.');
     const a=document.createElement('a');
-    a.href='https://wa.me/'+RAJ_ORDER_WHATSAPP+'?text='+msg;
+    a.href='https://wa.me/'+rajWhatsAppNumber()+'?text='+msg;
     a.target='_blank';a.rel='noopener';
     document.body.appendChild(a);a.click();a.remove();
   }catch(e){console.warn('WhatsApp fallback open failed:',e)}
