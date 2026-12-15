@@ -1,0 +1,31 @@
+name: WSent Product Index
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [data/price-book.xlsx, tools/build-wsent-index.py, .github/workflows/wsent-product-index.yml]
+permissions:
+  contents: write
+concurrency:
+  group: wsent-product-index
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install openpyxl==3.1.5
+      - run: python tools/build-wsent-index.py
+      - name: Commit generated public index
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add data/wsent-index
+          git diff --cached --quiet && exit 0
+          git commit -m 'Refresh WSent product index'
+          git push origin HEAD:main
