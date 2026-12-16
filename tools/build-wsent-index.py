@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Build a public, minimal product lookup from the current Pricebook Excel."""
-import hashlib, json, re, csv, io
+import hashlib, json, re, csv, io, sys
 from functools import lru_cache
 from collections import defaultdict
 from pathlib import Path
@@ -9,6 +9,8 @@ from openpyxl import load_workbook
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from build_wsent_search import write_search  # V9 keyword search index for the WhatsApp worker
 SOURCE = ROOT / 'data/price-book.xlsx'
 OUT = ROOT / 'data/wsent-index'
 BASE = 'https://pricebook.rajagencies.info/'
@@ -159,6 +161,8 @@ def write_v5(buckets, source_sha):
             w=csv.writer(fp);w.writerow([k.upper() for k in csv_keys]);w.writerows([[csv_cell(json.dumps(x[k],ensure_ascii=False) if k=='specs' and x.get(k) else x.get(k,'')) for k in csv_keys] for x in items])
     (target/'brands.json').write_text(json.dumps({'schema':2,'brands':names},ensure_ascii=False,separators=(',',':')),encoding='utf-8')
     (target/'manifest.json').write_text(json.dumps({'schema':2,'source_sha256':source_sha,'products':sum(len(a) for b in buckets.values() for a in b.values()),'brands':len(names),'products_with_photo':sum(bool(x.get('photo')) for b in buckets.values() for a in b.values() for x in a)}),encoding='utf-8')
+    # V9: keyword search index (customer-visible catalogue fields only) -> data/wsent-index/v5/search/
+    write_search(target,[x for b in buckets.values() for a in b.values() for x in a],source_sha)
     used={x['photo'].rsplit('/',1)[-1] for b in buckets.values() for a in b.values() for x in a if x.get('photo')}
     for p in (target/'photos').glob('*.jpg'):
         if p.name not in used: p.unlink()
