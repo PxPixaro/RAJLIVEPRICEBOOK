@@ -33,12 +33,39 @@ def product_id(item):
 def stem(w):
     return w[:-1] if len(w) > 3 and w.endswith('S') else w
 
+# Abbreviations whose letters are too short to be indexed (single letters are dropped): add the full words as extra tokens.
+GUARD_WP = re.compile(r'\b(?:NUT|BOLT|WASHER|SCREW|STUD|PLAIN)\b')
+PHRASES = [
+    (re.compile(r'\bW\s*[/.]\s*PUMP\b'), ('WATER',)),
+    (re.compile(r'\bW\s*[/.]\s*P\b'), ('WATER', 'PUMP')),          # W/P, W.P.  (skipped for nut/bolt/washer lines)
+    (re.compile(r'\bG\s*[/.]\s*BOX\b'), ('GEAR', 'GEARBOX')),
+    (re.compile(r'\bGEAR\s*BOX\b'), ('GEARBOX',)),
+    (re.compile(r'\bF\s*[/.]\s*WH(?:EE)?L\b|\bFLY\s*WHEEL\b'), ('FLY', 'FLYWHEEL')),
+    (re.compile(r'\bGAS\s*[/.]\s*SET\b'), ('GASKET',)),
+]
+JOIN = re.compile(r'\b([A-Z]{1,3})\s*-\s*(\d+[A-Z0-9]*)\b')   # EP-140 -> EP140, CF-4 -> CF4, T-120 -> T120
+
+UNIT_JOIN = re.compile(r'\b(\d+)\s*(MM|CM|INCH|LTR|LTRS|KG|TON|AMP|HP|KW|DIA)\b')   # 12 MM -> 12MM, 5 LTR -> 5LTR
+
+def extra_tokens(item):
+    text = ' '.join(str(item.get(k) or '') for k in FIELDS).upper()
+    out = set()
+    for rx, add in PHRASES:
+        if rx.search(text) and not (add == ('WATER', 'PUMP') and GUARD_WP.search(text)):
+            out.update(add)
+    for m in JOIN.finditer(text):
+        out.add(m.group(1) + m.group(2))
+    for m in UNIT_JOIN.finditer(text):
+        out.add(m.group(1) + m.group(2))
+    return out
+
 def tokens_of(item):
     out = set()
     for k in FIELDS:
         for w in re.split(r'[^A-Z0-9]+', str(item.get(k) or '').upper()):
             if len(w) >= 2 and w not in STOP:
                 out.add(stem(w))
+    out |= extra_tokens(item)
     code = re.sub(r'[^A-Z0-9]', '', str(item.get('code') or '').upper())
     if len(code) >= 2: out.add(code)          # joined part number, e.g. AT-10MM -> AT10MM
     return out
@@ -55,7 +82,7 @@ def write_search(v5_dir, items, source_sha):
         if pid in seen: continue
         seen.add(pid)
         for t in tokens_of(item): post[t].add(pid)
-        table[pid[:2]][pid] = [str(item.get(k) or '')[:120] for k in ('group','code','product','vehicle','model','rate','mrp','unit')]
+        table[pid[:2]][pid] = [str(item.get(k) or '')[:120] for k in ('group','code','product','vehicle','model','rate','mrp','unit','category')]
     shards = defaultdict(dict)
     for t, ids in post.items():
         shards[hashlib.sha256(t.encode()).hexdigest()[:3]][t] = sorted(ids)
