@@ -6,6 +6,7 @@ on:
     paths:
       - 'data/price-book.xlsx'
       - 'tools/build-wsent-index.py'
+      - 'tools/build_wsent_search.py'
       - '.github/workflows/wsent-product-index.yml'
       - 'js/catalog-pack-index-v123.js'
       - 'assets/catalog-packs-v121/**'
