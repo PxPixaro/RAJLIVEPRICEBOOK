@@ -95,7 +95,7 @@ async function exampleFormat(){
   const sheet=XLSX.utils.aoa_to_sheet([header,...rows]);
   sheet['!cols']=header.map(h=>({wch:h==='PRODUCT NAME'?45:14}));
   const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,'UPDATE');
-  XLSX.writeFile(book,'RAJ-UPDATE-EXAMPLE.xlsx');
+  XLSX.writeFile(book,'rate-update.xlsx');
 }
 
 // table = [[header...],[values...]]. Only filled cells of existing part numbers change.
@@ -186,7 +186,7 @@ function open(){
       '<h3>1. Sample file download karein</h3><div class="row"><select id="v300Brand"><option value="">All brands</option>'+groups.map(g=>'<option>'+escapeHtml(g)+'</option>').join('')+'</select></div>'+
       '<div id="v300Cols" class="cols">'+columns.map(c=>'<label><input type="checkbox" value="'+escapeHtml(c)+'"'+(['RATE','MRP'].includes(keyOf(c))?' checked':'')+'> '+escapeHtml(c)+'</label>').join('')+'</div>'+
       '<div class="row"><button type="button" class="act gold" id="v300Example">Example format (CODE + 6 column)</button></div>'+
-      '<p>Jo column nahi badla, use file se delete kar dein. CODE rehne dein.</p>'+
+      '<p>Jo column nahi badla, use file se delete kar dein. CODE rehne dein. Website, WhatsApp aur PDF teeno par lagane ke liye ye file <b>rate-update.xlsx</b> naam se GitHub ke data/ folder me upload karein.</p>'+
       '<div class="row"><button type="button" class="act" id="v300Blank">Khali sample</button><button type="button" class="act" id="v300Full">Abhi ke data ke saath</button></div>'+
       '<h3>2. Bhari hui file import karein (XLSX / CSV)</h3><div class="row"><input type="file" id="v300File" accept=".xlsx,.xls,.csv"></div><div id="v300Result" class="v300-result"></div>'+
       '<h3>3. Update lagayein aur publish karein</h3><div class="row"><button type="button" class="act gold" id="v300Apply" disabled>Update apply karein</button><button type="button" class="act" id="v300Save" disabled>price-updates.json download</button></div>'+
