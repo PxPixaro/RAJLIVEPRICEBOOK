@@ -2012,19 +2012,25 @@ html body .v200-cta a.v330-site:active{
 
     // Compact header: only the arrow control is visible by default.
     const actions=document.querySelector('.header-actions');
-    if(actions&&!actions.querySelector('.data-tools-toggle')){
-      const toggle=document.createElement('button');
-      toggle.type='button';
-      toggle.className='data-tools-toggle';
-      toggle.setAttribute('aria-expanded','false');
-      toggle.setAttribute('aria-label','Open data update options');
-      toggle.innerHTML='<span>Data Options</span><span class="data-arrow" aria-hidden="true">⌄</span>';
-      actions.insertBefore(toggle,actions.firstChild);
-      toggle.addEventListener('click',function(){
-        const open=actions.classList.toggle('controls-open');
-        toggle.setAttribute('aria-expanded',String(open));
-        toggle.setAttribute('aria-label',open?'Close data update options':'Open data update options');
-      });
+    if(actions){
+      let toggle=actions.querySelector('.data-tools-toggle');
+      if(!toggle){
+        toggle=document.createElement('button');
+        toggle.type='button';
+        toggle.className='data-tools-toggle';
+        toggle.setAttribute('aria-expanded','false');
+        toggle.setAttribute('aria-label','Open data update options');
+        toggle.innerHTML='<span>Data Options</span><span class="data-arrow" aria-hidden="true">⌄</span>';
+        actions.insertBefore(toggle,actions.firstChild);
+      }
+      if(toggle.dataset.rajControlsBound!=='1'){
+        toggle.dataset.rajControlsBound='1';
+        toggle.addEventListener('click',function(){
+          const open=actions.classList.toggle('controls-open');
+          toggle.setAttribute('aria-expanded',String(open));
+          toggle.setAttribute('aria-label',open?'Close data update options':'Open data update options');
+        });
+      }
     }
 
     // Keep the enlarged-image close control obvious and keyboard friendly.
