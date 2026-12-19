@@ -85,6 +85,19 @@ async function exportSample(withData){
   XLSX.writeFile(book,'RAJ-UPDATE-'+(brand||'ALL').replace(/[^A-Za-z0-9]+/g,'-')+(withData?'':'-SAMPLE')+'.xlsx');
 }
 
+// Ready format: CODE stays fixed, delete whichever of the six columns did not change.
+async function exampleFormat(){
+  if(!await excel())return;
+  const brand=$('#v300Brand').value;
+  const header=['GROUP','CODE',...['PRODUCT NAME','UNIT','GST','RATE','MRP','STD PKG'].filter(c=>columnName(c))];
+  const rows=allData.filter(r=>!brand||norm(getField(r,'GROUP'))===norm(brand)).slice(0,3)
+    .map(r=>header.map(c=>{const v=getField(r,c);return v===undefined?'':v}));
+  const sheet=XLSX.utils.aoa_to_sheet([header,...rows]);
+  sheet['!cols']=header.map(h=>({wch:h==='PRODUCT NAME'?45:14}));
+  const book=XLSX.utils.book_new();XLSX.utils.book_append_sheet(book,sheet,'UPDATE');
+  XLSX.writeFile(book,'RAJ-UPDATE-EXAMPLE.xlsx');
+}
+
 // table = [[header...],[values...]]. Only filled cells of existing part numbers change.
 function compare(table){
   const header=(table[0]||[]).map(norm);
@@ -172,12 +185,15 @@ function open(){
       '<button type="button" class="close" aria-label="Close">×</button><h2>Price / Product Data Update</h2><p>Sirf jo CODE aur column aap file me bharenge, wahi update hoga. Khali cell se kuch nahi badalta.</p>'+
       '<h3>1. Sample file download karein</h3><div class="row"><select id="v300Brand"><option value="">All brands</option>'+groups.map(g=>'<option>'+escapeHtml(g)+'</option>').join('')+'</select></div>'+
       '<div id="v300Cols" class="cols">'+columns.map(c=>'<label><input type="checkbox" value="'+escapeHtml(c)+'"'+(['RATE','MRP'].includes(keyOf(c))?' checked':'')+'> '+escapeHtml(c)+'</label>').join('')+'</div>'+
+      '<div class="row"><button type="button" class="act gold" id="v300Example">Example format (CODE + 6 column)</button></div>'+
+      '<p>Jo column nahi badla, use file se delete kar dein. CODE rehne dein.</p>'+
       '<div class="row"><button type="button" class="act" id="v300Blank">Khali sample</button><button type="button" class="act" id="v300Full">Abhi ke data ke saath</button></div>'+
       '<h3>2. Bhari hui file import karein (XLSX / CSV)</h3><div class="row"><input type="file" id="v300File" accept=".xlsx,.xls,.csv"></div><div id="v300Result" class="v300-result"></div>'+
       '<h3>3. Update lagayein aur publish karein</h3><div class="row"><button type="button" class="act gold" id="v300Apply" disabled>Update apply karein</button><button type="button" class="act" id="v300Save" disabled>price-updates.json download</button></div>'+
       '<p>Nayi puri Excel (price-book.xlsx) upload karne par purane updates apne aap band ho jate hain.</p></div></div>');
     modal=$('#v300Update');
     modal.addEventListener('click',e=>{if(e.target===modal||e.target.closest('.close'))modal.hidden=true});
+    $('#v300Example').onclick=exampleFormat;
     $('#v300Blank').onclick=()=>exportSample(false);
     $('#v300Full').onclick=()=>exportSample(true);
     $('#v300File').onchange=e=>importFile(e.target.files[0]);
