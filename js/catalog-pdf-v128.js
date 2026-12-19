@@ -806,7 +806,8 @@
       await cache.put(req,new Response(blob,{headers:{'Content-Type':'application/pdf','X-RAJ-Catalog-Version':'143'}}));
     }catch(_e){}
   }
-  async function v124PrepareCatalogue(group,only){
+  async function v124PrepareCatalogue(group,only,options){
+    if(options?.fresh===true){const state=v124CatalogueState(group,only);if(!state)throw new Error('No catalogue data');const [items,brandLogo]=await Promise.all([v116CollectItems(state.rows,group),v116ResolveBrandLogo(group)]);const columns=v116DetailColumns(state.rows),pagePlan=v117BuildPagePlan(items,state.viewFields);return {...state,blob:v116BuildPdf(items,group,columns,brandLogo,state.viewFields),pagePlan,items};}
     const state=v124CatalogueState(group,only);if(!state)throw new Error(group+' group me product data nahi mila.');
     const mem=V121_PDF_CACHE.get(state.key);if(mem)return {...state,blob:mem,pagePlan:v117BuildPagePlan(state.rows.map(row=>({row,image:null})),state.viewFields)};
     if(V124_BUILD_PROMISE_CACHE.has(state.key))return V124_BUILD_PROMISE_CACHE.get(state.key);
