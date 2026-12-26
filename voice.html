@@ -16,9 +16,6 @@ button{font:inherit;font-weight:700;cursor:pointer;border:0}
 #mic{width:128px;height:128px;border-radius:50%;font-size:52px;margin:14px auto 6px;display:block}
 #mic.live{background:linear-gradient(180deg,#ff6b6b,#c62828);animation:pulse 1s infinite}
 @keyframes pulse{50%{transform:scale(1.07)}}
-.langs{display:flex;gap:8px;justify-content:center;margin-top:10px}
-.langs button{padding:8px 16px;border-radius:20px;background:#e6eefc;color:#0b2a5b}
-.langs button[aria-pressed=true]{background:#0b4db3;color:#fff}
 textarea{width:100%;min-height:92px;font:inherit;font-size:17px;padding:12px;border:2px solid #b7ccf2;border-radius:14px;margin-top:10px;color:#0b2a5b}
 #send{width:100%;padding:15px;border-radius:14px;font-size:18px;margin-top:10px}
 #send:disabled{opacity:.45;cursor:default}
@@ -30,10 +27,6 @@ small{display:block;color:#5b7199;margin-top:12px;line-height:1.4}
 <main>
   <h1>🎤 Bolkar product poochhiye</h1>
   <p>Mic dabayein aur bolein — jaise <b>“Valeo clutch plate Tata Ace”</b></p>
-  <div class="langs">
-    <button type="button" data-lang="hi-IN">हिंदी</button>
-    <button type="button" data-lang="en-IN">English</button>
-  </div>
   <button type="button" id="mic" class="blue" aria-label="Bolna shuru karein">🎤</button>
   <div id="status" role="status"></div>
   <textarea id="text" aria-label="Aapka sawal" placeholder="Yahan aapka bola hua dikhega. Galat ho to theek kar lein."></textarea>
@@ -49,10 +42,10 @@ const API='https://raj-wsent-api.pxpixaro-tripper.workers.dev/voice';
 const $=s=>document.querySelector(s);
 const mic=$('#mic'),text=$('#text'),send=$('#send'),status=$('#status');
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-let lang='hi-IN',rec=null,timer=null,busy=false;
+const lang='hi-IN';
+let rec=null,timer=null,busy=false;
 let token=(/[#&]t=([A-Za-z0-9_-]+)/.exec((window.location&&window.location.hash)||'')||[])[1]||'';
 const cancel=$('#cancel');
-try{lang=localStorage.getItem('raj-voice-lang')||lang}catch(e){}
 
 function refresh(){send.disabled=busy||!text.value.trim()}
 function label(){send.textContent=token?'भेजें ➤':'WhatsApp पर भेजें ➤'}
@@ -71,16 +64,14 @@ async function deliver(){
 }
 cancel.onclick=()=>{hold();status.textContent='रोक दिया। ठीक करके भेजें दबाएं या दोबारा बोलें।'};
 label();
-function showLang(){document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)))}
-document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{
-  lang=b.dataset.lang;try{localStorage.setItem('raj-voice-lang',lang)}catch(e){}
-  showLang();if(rec)rec.abort();
-});
-showLang();
 text.addEventListener('input',()=>{if(timer){hold();status.textContent=''}refresh()});
 
 function stop(){rec=null;mic.classList.remove('live')}
+let auto=false;
 mic.onclick=()=>{
+  auto=false;listen();
+};
+function listen(){
   if(rec){rec.stop();return}
   if(busy)return;hold();
   if(!Recognition){status.textContent='Is browser mein mic nahi chalta. Chrome mein kholein ya type karein.';text.focus();return}
@@ -92,6 +83,7 @@ mic.onclick=()=>{
       e.error==='no-speech'?'Awaaz nahi aayi. Dobara mic dabayein.':
       e.error==='network'?'Internet check karein.':'Mic nahi chala. Dobara try karein ya type karein.';
     r.failed=true;
+    if(auto)status.textContent='बोलने के लिए ऊपर 🎤 दबाएं।';
   };
   r.onend=()=>{if(rec!==r)return;stop();if(r.failed)return;
     const q=text.value.trim();
@@ -100,8 +92,9 @@ mic.onclick=()=>{
     status.textContent='2 second में अपने आप भेज रहे हैं…';cancel.hidden=false;timer=setTimeout(deliver,2000);
   };
   try{r.start();mic.classList.add('live');status.textContent='Sun raha hoon… boliye'}
-  catch(e){stop();status.textContent='Mic nahi chala. Type karke bhejein.'}
-};
+  catch(e){stop();status.textContent=auto?'बोलने के लिए ऊपर 🎤 दबाएं।':'Mic nahi chala. Type karke bhejein.'}
+}
+if(token&&Recognition){auto=true;listen()}
 send.onclick=deliver;
 })();
 </script>
