@@ -143,6 +143,7 @@ function listen(){
   if(!Recognition){toast('Voice search ke liye Chrome ya Edge browser use karein.');return}
   if(active){active.stop();return}
   const rec=new Recognition();active=rec;
+  window.RAJ_REPLY?.listening();
   // Phone mic closes at the first small pause, so keep it open and stop it ourselves.
   // one sentence per tap: keeping the phone mic open made Android abort and repeat words
   rec.lang=voiceLang();rec.maxAlternatives=8;rec.interimResults=true;rec.continuous=false;
@@ -161,6 +162,7 @@ function listen(){
     runUniversalSearch(pick.text);
     status.textContent='Aapne bola: "'+heard[0]+'"  →  search: '+pick.text+'  ('+filtered.length.toLocaleString('en-IN')+' products)';
     suggestions(pick.others);
+    window.RAJ_REPLY?.results();
   };
   rec.onresult=event=>{
     results=Array.from(event.results);

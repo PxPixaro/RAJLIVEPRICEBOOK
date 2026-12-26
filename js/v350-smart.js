@@ -136,6 +136,7 @@ async function show(q,result){
   document.getElementById('priceTable')?.scrollIntoView({behavior:'smooth',block:'start'});
   const label=[q.brand,q.segments.join(' + '),q.rest.join(' ')].filter(Boolean).join(' · ');
   const status=$('#voiceStatus');if(status)status.textContent=label+' — '+filtered.length.toLocaleString('en-IN')+' products';
+  window.RAJ_REPLY?.results();
 }
 /* true when the sentence was understood and shown; a bare part number is left to the normal search */
 function run(sentence){

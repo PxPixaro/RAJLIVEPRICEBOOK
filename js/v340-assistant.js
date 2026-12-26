@@ -98,9 +98,9 @@ async function run(cmd){
   if(wantsBrand&&!brand){
     const chosen=v103MultiValues('groupFilter');
     if(chosen.length===1)brand=brands().find(b=>norm(b)===norm(chosen[0]))||'';
-    else if(cmd.action==='pricelist'){downloadSelectedPriceList();return}
+    else if(cmd.action==='pricelist'){window.RAJ_REPLY?.say('प्राइस लिस्ट बना रहा हूँ।');downloadSelectedPriceList();return}
   }
-  if(wantsBrand&&!brand){panel('Kaunsa brand?','Brand ka naam bhi boliye, jaise "RKI ka catalog".');return}
+  if(wantsBrand&&!brand){window.RAJ_REPLY?.say('किस ब्रांड का चाहिए? ब्रांड का नाम भी बोलिए।');panel('Kaunsa brand?','Brand ka naam bhi boliye, jaise "RKI ka catalog".');return}
   try{
     if(brand){
       // show the chosen brand on screen too
@@ -109,30 +109,37 @@ async function run(cmd){
     }
     if(cmd.action==='catalog'){
       panel(brand+' catalog ban raha hai…','Thoda rukiye');
+      window.RAJ_REPLY?.say(brand+' का कैटलॉग बना रहा हूँ, थोड़ा रुकिए।');
       const out=await window.RAJ_V300_CATALOGUE(brand);
       panel(brand+' Catalogue taiyar',out.rows.length+' products',out.blob,brand+' CATALOGUE.pdf');
+      window.RAJ_REPLY?.say(brand+' का कैटलॉग तैयार है।');
     }else if(cmd.action==='pricelist'){
       panel(brand+' price list ban rahi hai…','Thoda rukiye');
+      window.RAJ_REPLY?.say(brand+' की प्राइस लिस्ट बना रहा हूँ, थोड़ा रुकिए।');
       const rows=brandRows(brand),name=brand+' PRICE LIST.pdf';
       const blob=await makePricePdf(rows,{text:brand,file:name});
       panel(brand+' Price List taiyar',rows.length+' products',blob,name);
+      window.RAJ_REPLY?.say(brand+' की प्राइस लिस्ट तैयार है।');
     }else if(cmd.action==='index'||cmd.action==='indexbook'){
       const tag=indexTags().find(t=>norm(t)===norm(cmd.index))||'MAIN';
       const only=cmd.action==='index',name=tag+(only?' INDEX ONLY.pdf':' PRICE BOOK.pdf');
       panel(tag+(only?' index':' price book')+' ban raha hai…','Bade PDF me thoda time lagta hai');
+      window.RAJ_REPLY?.say(tag+(only?' इंडेक्स':' प्राइस बुक')+' बना रहा हूँ, थोड़ा रुकिए।');
       const blob=await makePricePdf(v102IndexRows(tag),{text:tag,file:name,isIndex:true},only);
       panel(tag+(only?' Index':' Price Book')+' taiyar','',blob,name);
+      window.RAJ_REPLY?.say(tag+(only?' इंडेक्स':' प्राइस बुक')+' तैयार है।');
     }else if(cmd.action==='image'){
       const wanted=norm(cmd.query);
       let row=wanted&&allData.find(r=>norm(getField(r,'CODE','PART NUMBER','PART NO'))===wanted);
       const input=$('#universalSearchInput');input.value=cmd.query||'';runUniversalSearch(cmd.query||'');
       if(!row){await new Promise(r=>setTimeout(r,700));row=filtered[0]}
-      if(!wanted||!row){panel('Product nahi mila','Part number saaf boliye, jaise "AA7015 ki photo".');return}
+      if(!wanted||!row){window.RAJ_REPLY?.say('प्रोडक्ट नहीं मिला। पार्ट नंबर साफ़ बोलिए।');panel('Product nahi mila','Part number saaf boliye, jaise "AA7015 ki photo".');return}
       openProductImage(row);
+      if(window.RAJ_REPLY)window.RAJ_REPLY.say('ये रही फ़ोटो। '+window.RAJ_REPLY.describe(row));
     }else{
-      const input=$('#universalSearchInput');input.value=cmd.query;runUniversalSearch(cmd.query);
+      const input=$('#universalSearchInput');input.value=cmd.query;runUniversalSearch(cmd.query);window.RAJ_REPLY?.results();
     }
-  }catch(e){console.warn('Assistant:',e);panel('Nahi ho paya','Dobara try karein.')}
+  }catch(e){console.warn('Assistant:',e);window.RAJ_REPLY?.say('नहीं हो पाया, दोबारा कोशिश करें।');panel('Nahi ho paya','Dobara try karein.')}
 }
 
 /* ---------------- Gemini ---------------- */
@@ -166,7 +173,7 @@ function apply(cmd){
   if(cmd.action==='search'){
     const q=String(cmd.query||cmd.heard||'');
     if(window.RAJ_SMART&&window.RAJ_SMART.run([cmd.brand,q].filter(Boolean).join(' ')))return;
-    $('#universalSearchInput').value=q;runUniversalSearch(q);return}
+    $('#universalSearchInput').value=q;runUniversalSearch(q);window.RAJ_REPLY?.results();return}
   run(cmd);
 }
 // Only used when the plain search finds nothing; if Gemini is unavailable the plain result stays.
