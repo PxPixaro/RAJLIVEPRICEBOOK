@@ -38,30 +38,51 @@ small{display:block;color:#5b7199;margin-top:12px;line-height:1.4}
   <div id="status" role="status"></div>
   <textarea id="text" aria-label="Aapka sawal" placeholder="Yahan aapka bola hua dikhega. Galat ho to theek kar lein."></textarea>
   <button type="button" id="send" class="blue" disabled>WhatsApp par bhejein ➤</button>
+  <button type="button" id="cancel" hidden style="width:100%;padding:12px;border-radius:14px;margin-top:8px;background:#fdecec;color:#b3261e">✖ रोकें</button>
   <small>Size / number (jaise 12mm) ek baar check kar lein.<br>Mic na chale to link ko Chrome mein kholein, ya box mein type karke bhejein.</small>
 </main>
 <script>
 (function(){
 'use strict';
 const WHATSAPP_NUMBER='918128342834';
+const API='https://raj-wsent-api.pxpixaro-tripper.workers.dev/voice';
 const $=s=>document.querySelector(s);
 const mic=$('#mic'),text=$('#text'),send=$('#send'),status=$('#status');
 const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-let lang='hi-IN',rec=null;
+let lang='hi-IN',rec=null,timer=null,busy=false;
+let token=(/[#&]t=([A-Za-z0-9_-]+)/.exec((window.location&&window.location.hash)||'')||[])[1]||'';
+const cancel=$('#cancel');
 try{lang=localStorage.getItem('raj-voice-lang')||lang}catch(e){}
 
-function refresh(){send.disabled=!text.value.trim()}
+function refresh(){send.disabled=busy||!text.value.trim()}
+function label(){send.textContent=token?'भेजें ➤':'WhatsApp पर भेजें ➤'}
+function hold(){if(timer){clearTimeout(timer);timer=null}cancel.hidden=true}
+async function deliver(){
+  hold();const q=text.value.trim();if(!q||busy)return;
+  if(!token){window.location.href='https://wa.me/'+WHATSAPP_NUMBER+'?text='+encodeURIComponent(q);return}
+  busy=true;refresh();status.textContent='भेज रहे हैं… (PDF में 1–2 मिनट लग सकते हैं)';
+  let res=null,data={};
+  try{res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({t:token,q:q})});data=await res.json()}catch(e){}
+  busy=false;
+  if(res&&res.ok&&data.ok){status.textContent='✅ भेज दिया — जवाब WhatsApp पर देखें।';text.value='';refresh();return}
+  if(res&&res.status===429){status.textContent='बहुत जल्दी-जल्दी पूछा गया। 1 मिनट बाद भेजें।';refresh();return}
+  token='';label();refresh();
+  status.textContent=res&&res.status===401?'लिंक पुराना हो गया। नीचे वाले बटन से WhatsApp पर भेजें।':'सीधा नहीं भेज पाए। नीचे वाले बटन से WhatsApp पर भेजें।';
+}
+cancel.onclick=()=>{hold();status.textContent='रोक दिया। ठीक करके भेजें दबाएं या दोबारा बोलें।'};
+label();
 function showLang(){document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)))}
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{
   lang=b.dataset.lang;try{localStorage.setItem('raj-voice-lang',lang)}catch(e){}
   showLang();if(rec)rec.abort();
 });
 showLang();
-text.addEventListener('input',refresh);
+text.addEventListener('input',()=>{if(timer){hold();status.textContent=''}refresh()});
 
 function stop(){rec=null;mic.classList.remove('live')}
 mic.onclick=()=>{
   if(rec){rec.stop();return}
+  if(busy)return;hold();
   if(!Recognition){status.textContent='Is browser mein mic nahi chalta. Chrome mein kholein ya type karein.';text.focus();return}
   const r=new Recognition();rec=r;
   r.lang=lang;r.interimResults=true;r.continuous=false;
@@ -72,14 +93,16 @@ mic.onclick=()=>{
       e.error==='network'?'Internet check karein.':'Mic nahi chala. Dobara try karein ya type karein.';
     r.failed=true;
   };
-  r.onend=()=>{if(rec!==r)return;stop();if(!r.failed)status.textContent=text.value.trim()?'Check karke “WhatsApp par bhejein” dabayein.':''};
+  r.onend=()=>{if(rec!==r)return;stop();if(r.failed)return;
+    const q=text.value.trim();
+    if(!q){status.textContent='';return}
+    if(!token){status.textContent='Check karke “WhatsApp par bhejein” dabayein.';return}
+    status.textContent='2 second में अपने आप भेज रहे हैं…';cancel.hidden=false;timer=setTimeout(deliver,2000);
+  };
   try{r.start();mic.classList.add('live');status.textContent='Sun raha hoon… boliye'}
   catch(e){stop();status.textContent='Mic nahi chala. Type karke bhejein.'}
 };
-send.onclick=()=>{
-  const q=text.value.trim();if(!q)return;
-  location.href='https://wa.me/'+WHATSAPP_NUMBER+'?text='+encodeURIComponent(q);
-};
+send.onclick=deliver;
 })();
 </script>
 </body>
